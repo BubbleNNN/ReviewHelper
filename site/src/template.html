@@ -1398,7 +1398,7 @@ function renderHome(d) {
     (d.intro ? "<p>" + esc(d.intro) + "</p>" : "") +
     '<div class="hero-tags"><span class="chip t-rl">' + st.doc + ' 篇讲义</span><span class="chip t-infra">' + st.ex + ' 道可运行的题</span><span class="chip">' + st.cards + " 张问答卡</span></div></div>" + trace + "</section>" +
     '<section><h2 class="h-label">复习地图</h2><div class="sec-grid"></div></section>' +
-    '<section class="home-row"><div class="panel" id="quiz"></div><div class="panel"><h2 class="h-label" style="margin:0">本地跑题</h2><div class="cmd-list"></div><div class="resume"></div></div></section>' +
+    (st.ex || cards.length ? '<section class="home-row"><div class="panel" id="quiz"></div><div class="panel"><h2 class="h-label" style="margin:0">本地跑题</h2><div class="cmd-list"></div><div class="resume"></div></div></section>' : '<div class="resume"></div>') +
     (res.length ? '<section><h2 class="h-label">配合使用的外部资源</h2><ul class="item-list ext-list">' + res.map(function (x) {
       return '<li><a href="' + esc(x[1]) + '" target="_blank" rel="noopener"><span class="n">↗</span><span><div class="t">' + esc(x[0]) + '</div><div class="s">' + esc(x[2]) + "</div></span></a></li>";
     }).join("") + "</ul></section>" : "");
@@ -1407,7 +1407,7 @@ function renderHome(d) {
     return '<a class="sec-card" href="#sec-' + s.id + '"><div class="top"><span class="dot t-' + s.track + '"></span>' + esc(s.group) + " · " + TRACK_LABEL[s.track] + "</div><h3>" + esc(s.title) + "</h3><p>" + esc(s.blurb) + '</p><div class="meter"><div class="progress"><i style="width:' + (p.t ? 100 * p.n / p.t : 0) + '%"></i></div>' + p.n + "/" + p.t + " " + unit + "</div></a>";
   }).join("");
   var cmds = $(".cmd-list", el);
-  [["装依赖（一次，含 CPU 版 PyTorch）", "uv sync"], ["在网页里写、用本机 PyTorch 跑（打开 localhost:8000）", "uv run serve.py"], ["跑全部题（测你的 template.py）", "uv run run.py"], ["只跑某题并看详细报错", "uv run run.py gae -v"], ["用参考答案自检", "uv run run.py --solution"]].forEach(function (c) {
+  if (cmds) [["装依赖（一次，含 CPU 版 PyTorch）", "uv sync"], ["在网页里写、用本机 PyTorch 跑（打开 localhost:8000）", "uv run serve.py"], ["跑全部题（测你的 template.py）", "uv run run.py"], ["只跑某题并看详细报错", "uv run run.py gae -v"], ["用参考答案自检", "uv run run.py --solution"]].forEach(function (c) {
     cmds.appendChild(h("<p>" + esc(c[0]) + "</p>"));
     cmds.appendChild(codeBlock(c[1], "bash"));
   });
@@ -1415,7 +1415,7 @@ function renderHome(d) {
   if (last && d.sections.indexOf(last.section.id) >= 0) $(".resume", el).innerHTML = '<span class="h-label" style="margin:0">继续</span><a href="#' + last.id + '">' + esc(last.title) + "</a>";
   else $(".resume", el).remove();
   view.appendChild(el);
-  renderQuiz($("#quiz", el), cards);
+  if ($("#quiz", el)) renderQuiz($("#quiz", el), cards);
 }
 function renderQuiz(box, cards) {
   if (!cards.length) { box.innerHTML = '<h2 class="h-label">随机抽一题</h2><p class="quiz-from">这个领域还没有问答卡。</p>'; return; }
