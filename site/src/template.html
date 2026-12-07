@@ -562,6 +562,60 @@ mjx-container[display="true"] { margin: .4em 0 !important; }
   .item-list a { grid-template-columns: 22px minmax(0, 1fr); }
   .item-list .r { grid-column: 2; }
 }
+/* ---------- learning plan calendar ---------- */
+.cal-wrap { margin-top: 28px; }
+.cal-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.cal-head-copy .cal-sub { color: var(--muted); font-size: var(--fs-sm); margin-top: 2px; }
+.cal-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cal-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 14px; }
+.cal-summary .cal-meter { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }
+.cal-summary .cal-meter-top { display: flex; justify-content: space-between; font-size: var(--fs-sm); color: var(--ink-2); font-weight: 500; }
+.cal-summary .progress { height: 7px; }
+.cal-weeks { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.cal-wtab { text-align: left; padding: 9px 11px; border: 1px solid var(--line); background: var(--panel); border-radius: 9px; cursor: pointer; display: flex; flex-direction: column; gap: 4px; transition: border-color .15s, background .15s, transform .15s; }
+.cal-wtab:hover { border-color: var(--accent); transform: translateY(-1px); }
+.cal-wtab.active { border-color: var(--accent); background: var(--accent-tint); }
+.cal-wtab .wt-top { display: flex; justify-content: space-between; align-items: center; font-family: var(--font-mono); font-size: var(--fs-xs); font-weight: 600; color: var(--ink); }
+.cal-wtab .wt-dates { font-family: var(--font-mono); font-size: .7rem; color: var(--muted); }
+.cal-wtab .wt-mod { font-size: .72rem; color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-wtab .progress { height: 4px; margin-top: 2px; }
+.cal-banner { padding: 14px 16px; background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: var(--radius); margin-bottom: 16px; display: grid; gap: 6px; }
+.cal-banner-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cal-banner h3 { margin: 0; font-size: var(--fs-md); }
+.cal-banner .cb-q { font-size: var(--fs-sm); color: var(--ink-2); margin: 0; }
+.cal-banner .cb-deliv { font-size: var(--fs-xs); color: var(--muted); margin: 0; }
+.cal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(275px, 1fr)); gap: 12px; }
+.cal-day { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px; display: flex; flex-direction: column; gap: 10px; transition: border-color .15s; }
+.cal-day.is-today { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.cal-day.is-done { border-color: color-mix(in srgb, var(--ok) 55%, var(--line)); }
+.cal-day.is-rest { background: var(--sunk); border-style: dashed; }
+.cal-day-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.cal-day-date { display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.cal-day-date strong { font-family: var(--font-mono); font-size: .95rem; }
+.cal-day-date span { font-size: var(--fs-xs); color: var(--muted); }
+.cal-day-right { display: flex; align-items: center; gap: 6px; flex: none; }
+.cal-badge { font-family: var(--font-mono); font-size: .7rem; padding: 2px 7px; border-radius: 999px; background: var(--gen-tint); color: var(--gen); }
+.cal-badge.today { background: var(--accent-tint); color: var(--accent); font-weight: 600; }
+.cal-badge.done { background: var(--ok-tint); color: var(--ok); font-weight: 600; }
+.cal-edit-btn { border: 1px solid var(--line); background: transparent; border-radius: 6px; padding: 2px 7px; font-size: .72rem; color: var(--muted); cursor: pointer; }
+.cal-edit-btn:hover { color: var(--ink); border-color: var(--accent); }
+.cal-tasks { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+.cal-task { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 8px; align-items: start; font-size: var(--fs-sm); line-height: 1.45; }
+.cal-task input[type="checkbox"] { margin-top: 3px; width: 15px; height: 15px; accent-color: var(--ok); cursor: pointer; }
+.cal-task.checked .ct-text { color: var(--muted); text-decoration: line-through; }
+.cal-kind { display: inline-block; font-size: .68rem; font-weight: 600; padding: 1px 6px; border-radius: 5px; margin-right: 5px; vertical-align: 1px; }
+.cal-kind.k-theory { background: var(--accent-tint); color: var(--accent); }
+.cal-kind.k-code { background: var(--infra-tint); color: var(--infra); }
+.cal-kind.k-paper { background: var(--rl-tint); color: var(--rl); }
+.cal-kind.k-research { background: var(--warn-tint); color: var(--warn); }
+.ct-go { font-family: var(--font-mono); font-size: .75rem; margin-left: 4px; white-space: nowrap; }
+.cal-note { font-size: var(--fs-xs); color: var(--muted); padding-top: 8px; border-top: 1px dashed var(--line-soft); margin-top: auto; line-height: 1.5; }
+.cal-editor { display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid var(--line-soft); }
+.cal-editor label { display: flex; flex-direction: column; gap: 3px; font-size: var(--fs-xs); color: var(--muted); }
+.cal-editor input, .cal-editor textarea, .cal-editor select { font: inherit; font-size: var(--fs-xs); color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; width: 100%; }
+.cal-editor .ce-row { display: grid; grid-template-columns: 74px minmax(0, 1fr) 26px; gap: 6px; align-items: center; }
+.cal-editor .ce-del { border: 1px solid var(--line); background: transparent; color: var(--bad); border-radius: 6px; height: 28px; cursor: pointer; }
+.cal-editor .ce-btns { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; margin-top: 4px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
@@ -1397,6 +1451,7 @@ function renderHome(d) {
     '<section class="hero' + (trace ? "" : " hero-solo") + '"><div class="hero-copy"><div class="eyebrow"><a href="#home">全部领域</a><span>/</span><span>' + esc(d.tagline || "") + "</span></div><h1>" + heroTitle + "</h1>" +
     (d.intro ? "<p>" + esc(d.intro) + "</p>" : "") +
     '<div class="hero-tags"><span class="chip t-rl">' + st.doc + ' 篇讲义</span><span class="chip t-infra">' + st.ex + ' 道可运行的题</span><span class="chip">' + st.cards + " 张问答卡</span></div></div>" + trace + "</section>" +
+    (d.planData ? '<section class="cal-wrap" id="plan-calendar"></section>' : "") +
     '<section><h2 class="h-label">复习地图</h2><div class="sec-grid"></div></section>' +
     (st.ex || cards.length ? '<section class="home-row"><div class="panel" id="quiz"></div><div class="panel"><h2 class="h-label" style="margin:0">本地跑题</h2><div class="cmd-list"></div><div class="resume"></div></div></section>' : '<div class="resume"></div>') +
     (res.length ? '<section><h2 class="h-label">配合使用的外部资源</h2><ul class="item-list ext-list">' + res.map(function (x) {
@@ -1415,7 +1470,223 @@ function renderHome(d) {
   if (last && d.sections.indexOf(last.section.id) >= 0) $(".resume", el).innerHTML = '<span class="h-label" style="margin:0">继续</span><a href="#' + last.id + '">' + esc(last.title) + "</a>";
   else $(".resume", el).remove();
   view.appendChild(el);
+  if ($("#plan-calendar", el) && d.planData) renderPlanCalendar($("#plan-calendar", el), d);
   if ($("#quiz", el)) renderQuiz($("#quiz", el), cards);
+}
+function renderPlanCalendar(box, d) {
+  var KIND_LABEL = { theory: "理论", code: "代码", paper: "精读", research: "科研" };
+  var storageKey = "plan_state_" + d.id;
+  var activeKey = "plan_week_" + d.id;
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+  function loadPlan() {
+    var saved = store.get(storageKey, null);
+    var base = clone(d.planData);
+    if (!saved || !saved.days) return base;
+    // 以仓库 plan.json 为底，叠加用户在本机勾选/编辑过的单日数据
+    base.weeks.forEach(function (w) {
+      w.days.forEach(function (day, idx) {
+        if (saved.days[day.id]) w.days[idx] = saved.days[day.id];
+      });
+    });
+    return base;
+  }
+  function saveDayOverride(day) {
+    var saved = store.get(storageKey, { days: {} });
+    if (!saved.days) saved.days = {};
+    saved.days[day.id] = clone(day);
+    store.set(storageKey, saved);
+  }
+  var plan = loadPlan();
+  var curWeekId = store.get(activeKey, plan.activeWeek || (plan.weeks[0] && plan.weeks[0].id));
+  var editingDayId = null;
+
+  function weekStats(w) {
+    var doneN = 0, tot = 0;
+    w.days.forEach(function (day) {
+      (day.tasks || []).forEach(function (t) { tot += 1; if (t.done) doneN += 1; });
+    });
+    return { n: doneN, t: tot };
+  }
+  function allStats() {
+    var doneN = 0, tot = 0, daysDone = 0, workDays = 0;
+    plan.weeks.forEach(function (w) {
+      w.days.forEach(function (day) {
+        if (day.rest) return;
+        workDays += 1;
+        var ts = day.tasks || [];
+        if (ts.length && ts.every(function (t) { return t.done; })) daysDone += 1;
+        ts.forEach(function (t) { tot += 1; if (t.done) doneN += 1; });
+      });
+    });
+    return { n: doneN, t: tot, daysDone: daysDone, workDays: workDays };
+  }
+
+  function paint() {
+    var st = allStats();
+    var w = plan.weeks.find(function (x) { return x.id === curWeekId; }) || plan.weeks[0];
+    curWeekId = w.id;
+    var pct = st.t ? Math.round(100 * st.n / st.t) : 0;
+    var wp = weekStats(w);
+
+    box.innerHTML =
+      '<div class="cal-head"><div class="cal-head-copy"><h2 class="h-label" style="margin:0">' + esc(plan.title || "学习日历") + '</h2><div class="cal-sub">' + esc(plan.period || "") + ' · 点击复选框记录进度，点击“调整”可直接修改任意一天安排（保存在本机浏览器）</div></div>' +
+      '<div class="cal-actions"><button type="button" class="btn" data-cal="export">导出计划 JSON</button><button type="button" class="btn" data-cal="reset">恢复默认计划</button></div></div>' +
+      '<div class="cal-summary"><div class="cal-meter"><div class="cal-meter-top"><span>总体进度 · ' + st.n + ' / ' + st.t + ' 项任务（完整达成 ' + st.daysDone + ' / ' + st.workDays + ' 个学习日）</span><span class="mono">' + pct + '%</span></div><div class="progress"><i style="width:' + pct + '%"></i></div></div>' +
+      '<div class="chips"><span class="chip t-rl">当前 ' + esc(w.id) + '</span><span class="chip t-infra">' + esc(w.module) + '</span><span class="chip">本周 ' + wp.n + '/' + wp.t + '</span></div></div>' +
+      '<div class="cal-weeks">' + plan.weeks.map(function (wk) {
+        var ws = weekStats(wk);
+        var wpct = ws.t ? Math.round(100 * ws.n / ws.t) : 0;
+        return '<button type="button" class="cal-wtab' + (wk.id === curWeekId ? " active" : "") + '" data-week="' + esc(wk.id) + '">' +
+          '<div class="wt-top"><span>' + esc(wk.id) + '</span><span>' + ws.n + '/' + ws.t + '</span></div>' +
+          '<div class="wt-dates">' + esc(wk.dates) + '</div>' +
+          '<div class="wt-mod" title="' + esc(wk.module) + '">' + esc(wk.module) + '</div>' +
+          '<div class="progress"><i style="width:' + wpct + '%"></i></div></button>';
+      }).join("") + '</div>' +
+      '<div class="cal-banner"><div class="cal-banner-top"><span class="chip t-rl">' + esc(w.id) + ' · ' + esc(w.dates) + '</span><h3>' + esc(w.module) + '</h3></div>' +
+      '<p class="cb-q"><strong>本周核心问题：</strong>' + esc(w.question || "") + '</p>' +
+      '<p class="cb-deliv"><strong>必须交付：</strong>' + esc(w.deliverable || "") + '</p></div>' +
+      '<div class="cal-grid">' + w.days.map(function (day) {
+        var ts = day.tasks || [];
+        var allDone = !day.rest && ts.length > 0 && ts.every(function (t) { return t.done; });
+        var cls = "cal-day" + (day.isToday ? " is-today" : "") + (allDone ? " is-done" : "") + (day.rest ? " is-rest" : "");
+        var badge = day.isToday ? '<span class="cal-badge today">' + esc(day.label || "今日") + '</span>'
+          : allDone ? '<span class="cal-badge done">✓ ' + esc(day.label || "完成") + '</span>'
+          : '<span class="cal-badge">' + esc(day.label || "") + '</span>';
+        var bodyHtml = "";
+        if (editingDayId === day.id) {
+          bodyHtml = '<div class="cal-editor" data-edit-day="' + esc(day.id) + '">' +
+            '<label>时间预算 / 标签<input type="text" name="budget" value="' + esc(day.budget || "") + '"></label>' +
+            '<div class="ce-list">' + ts.map(function (t, ti) {
+              return '<div class="ce-row" data-ti="' + ti + '">' +
+                '<select name="kind">' + ["theory", "code", "paper", "research"].map(function (k) {
+                  return '<option value="' + k + '"' + (t.kind === k ? " selected" : "") + '>' + KIND_LABEL[k] + '</option>';
+                }).join("") + '</select>' +
+                '<input type="text" name="text" value="' + esc(t.text || "") + '">' +
+                '<button type="button" class="ce-del" data-del-task="' + ti + '" title="删除">×</button></div>';
+            }).join("") + '</div>' +
+            '<label>备注 / 调整记录<textarea name="note" rows="2">' + esc(day.note || "") + '</textarea></label>' +
+            '<div class="ce-btns"><button type="button" class="btn" data-add-task="' + esc(day.id) + '">+ 加一项</button>' +
+            '<button type="button" class="btn" data-cancel-edit="1">取消</button>' +
+            '<button type="button" class="btn btn-primary" data-save-day="' + esc(day.id) + '">保存</button></div></div>';
+        } else {
+          bodyHtml = (ts.length ? '<ul class="cal-tasks">' + ts.map(function (t, ti) {
+            return '<li class="cal-task' + (t.done ? " checked" : "") + '"><input type="checkbox" data-day="' + esc(day.id) + '" data-ti="' + ti + '"' + (t.done ? " checked" : "") + '>' +
+              '<div><span class="cal-kind k-' + esc(t.kind || "theory") + '">' + esc(KIND_LABEL[t.kind] || "任务") + '</span><span class="ct-text">' + esc(t.text) + '</span>' +
+              (t.link ? '<a class="ct-go" href="#' + esc(t.link) + '">进入 →</a>' : "") + '</div></li>';
+          }).join("") + '</ul>' : '<div class="cal-note" style="border:0;padding:0">完整休息，保护睡眠与精力。</div>') +
+          (day.note ? '<div class="cal-note">' + esc(day.note) + '</div>' : "");
+        }
+        return '<article class="' + cls + '"><div class="cal-day-head"><div class="cal-day-date"><strong>' + esc(day.date) + '</strong><span>' + esc(day.weekday) + (day.budget ? " · " + esc(day.budget) : "") + '</span></div>' +
+          '<div class="cal-day-right">' + badge + (editingDayId === day.id ? "" : '<button type="button" class="cal-edit-btn" data-open-edit="' + esc(day.id) + '">✎ 调整</button>') + '</div></div>' + bodyHtml + '</article>';
+      }).join("") + '</div>';
+  }
+
+  function findDay(dayId) {
+    for (var i = 0; i < plan.weeks.length; i++) {
+      for (var j = 0; j < plan.weeks[i].days.length; j++) {
+        if (plan.weeks[i].days[j].id === dayId) return plan.weeks[i].days[j];
+      }
+    }
+    return null;
+  }
+
+  function syncEditorDraft(dayId) {
+    var day = findDay(dayId);
+    var ed = box.querySelector('[data-edit-day="' + dayId + '"]');
+    if (!day || !ed) return day;
+    day.budget = ed.querySelector('input[name="budget"]').value.trim();
+    day.note = ed.querySelector('textarea[name="note"]').value.trim();
+    var rows = ed.querySelectorAll(".ce-row");
+    var nextTasks = [];
+    rows.forEach(function (row, ri) {
+      var prev = (day.tasks && day.tasks[ri]) || {};
+      nextTasks.push({
+        id: prev.id || (dayId + "-t" + ri),
+        kind: row.querySelector('select[name="kind"]').value,
+        text: row.querySelector('input[name="text"]').value,
+        link: prev.link || "",
+        done: !!prev.done
+      });
+    });
+    day.tasks = nextTasks;
+    return day;
+  }
+
+  box.onclick = function (e) {
+    var wt = e.target.closest("[data-week]");
+    if (wt) {
+      curWeekId = wt.getAttribute("data-week");
+      store.set(activeKey, curWeekId);
+      editingDayId = null;
+      paint();
+      return;
+    }
+    var act = e.target.closest("[data-cal]");
+    if (act) {
+      var kind = act.getAttribute("data-cal");
+      if (kind === "reset") {
+        store.set(storageKey, null);
+        plan = loadPlan();
+        editingDayId = null;
+        paint();
+      } else if (kind === "export") {
+        var json = JSON.stringify(plan, null, 2);
+        var blob = new Blob([json], { type: "application/json" });
+        var a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "plan.json";
+        a.click();
+        setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+      }
+      return;
+    }
+    var oe = e.target.closest("[data-open-edit]");
+    if (oe) { editingDayId = oe.getAttribute("data-open-edit"); paint(); return; }
+    if (e.target.closest("[data-cancel-edit]")) { plan = loadPlan(); editingDayId = null; paint(); return; }
+    var at = e.target.closest("[data-add-task]");
+    if (at) {
+      var dayA = syncEditorDraft(at.getAttribute("data-add-task"));
+      if (dayA) {
+        dayA.tasks = dayA.tasks || [];
+        dayA.tasks.push({ id: dayA.id + "-t" + Date.now(), kind: "theory", text: "", done: false });
+        dayA.rest = false;
+        paint();
+      }
+      return;
+    }
+    var dt = e.target.closest("[data-del-task]");
+    if (dt && editingDayId) {
+      var dayD = syncEditorDraft(editingDayId);
+      if (dayD && dayD.tasks) {
+        dayD.tasks.splice(+dt.getAttribute("data-del-task"), 1);
+        paint();
+      }
+      return;
+    }
+    var sd = e.target.closest("[data-save-day]");
+    if (sd) {
+      var dayId = sd.getAttribute("data-save-day");
+      var dayS = syncEditorDraft(dayId);
+      if (dayS) {
+        dayS.tasks = (dayS.tasks || []).map(function (t) { t.text = t.text.trim(); return t; }).filter(function (t) { return t.text; });
+        saveDayOverride(dayS);
+      }
+      editingDayId = null;
+      paint();
+    }
+  };
+  box.onchange = function (e) {
+    var cb = e.target.closest('input[type="checkbox"][data-day]');
+    if (!cb) return;
+    var day = findDay(cb.getAttribute("data-day"));
+    var ti = +cb.getAttribute("data-ti");
+    if (day && day.tasks && day.tasks[ti]) {
+      day.tasks[ti].done = cb.checked;
+      saveDayOverride(day);
+      paint();
+    }
+  };
+  paint();
 }
 function renderQuiz(box, cards) {
   if (!cards.length) { box.innerHTML = '<h2 class="h-label">随机抽一题</h2><p class="quiz-from">这个领域还没有问答卡。</p>'; return; }

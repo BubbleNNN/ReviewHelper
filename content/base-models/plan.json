@@ -1,0 +1,354 @@
+{
+  "title": "十三周基模、RL 与科研学习日历",
+  "period": "2026-12-07 — 2027-03-07（北京时间）",
+  "activeWeek": "W1",
+  "weeks": [
+    {
+      "id": "W1",
+      "dates": "12-06 — 12-13",
+      "module": "D/I/E 底座 → P1/P2",
+      "question": "数据怎样进入 loss？一次训练怎样证明正确？",
+      "deliverable": "冻结数据与 Byte-BPE、Batch/Loss/Mask 四项零步验收、最小 Causal Decoder 闭环与过拟合",
+      "days": [
+        {
+          "id": "2026-12-06",
+          "date": "12-06",
+          "weekday": "周日 · 预热",
+          "label": "Day 1",
+          "budget": "已完成",
+          "rest": false,
+          "note": "BPE 与 Bigram 13 项自检全过，toy CE = 0.34678，已推送至私有仓库 bpe 分支。",
+          "tasks": [
+            {"id": "w1d0-theory", "kind": "theory", "text": "文本表示、Byte-BPE/UnigramLM 与词表预算", "link": "sec-base-day01", "done": true},
+            {"id": "w1d0-code", "kind": "code", "text": "bpe/ 从零实现 Byte-BPE 与 Bigram 训练", "done": true},
+            {"id": "w1d0-paper", "kind": "paper", "text": "BPE / 词表 Scaling 机制参考", "done": true}
+          ]
+        },
+        {
+          "id": "2026-12-07",
+          "date": "12-07",
+          "weekday": "周一",
+          "label": "Day 2",
+          "budget": "6h+2h",
+          "rest": false,
+          "note": "理论与 SuperBPE 精读已完成；day02_data_loss 代码合并至 12-08 周二完成。",
+          "tasks": [
+            {"id": "w1d1-theory", "kind": "theory", "text": "Batch/BOS/EOS/PAD、稳定 CE、三种 Mask 与零步验收", "link": "sec-base-day02", "done": true},
+            {"id": "w1d1-paper", "kind": "paper", "text": "SuperBPE（COLM 2025）全文精读与笔记", "link": "base-papers-superbpe", "done": true},
+            {"id": "w1d1-code", "kind": "code", "text": "day02_data_loss/（已顺延合并至 12-08）", "done": false},
+            {"id": "w1d1-res", "kind": "research", "text": "PhyScene（CVPR 2024）精读与调研矩阵", "done": false}
+          ]
+        },
+        {
+          "id": "2026-12-08",
+          "date": "12-08",
+          "weekday": "周二",
+          "label": "Day 3 · 今日",
+          "budget": "6h+2h",
+          "rest": false,
+          "isToday": true,
+          "note": "合并完成 Day 2 + Day 3 代码，自主设计 MinimalDecoderLM，验 axp/bxq 下界 0.17329。",
+          "tasks": [
+            {"id": "w1d2-theory", "kind": "theory", "text": "Causal Self-Attention、残差流与最小 Decoder 闭环", "link": "sec-base-day03", "done": false},
+            {"id": "w1d2-code", "kind": "code", "text": "day02_data_loss/ 收尾 + day03_minimal_decoder/ 自主抽象", "link": "base-day03-lab", "done": false},
+            {"id": "w1d2-paper", "kind": "paper", "text": "Attention Is All You Need（或 Pre-LN / Induction Heads）", "done": false},
+            {"id": "w1d2-res", "kind": "research", "text": "PhyScene 收尾 / ProcTHOR 交互定义对照", "done": false}
+          ]
+        },
+        {
+          "id": "2026-12-09",
+          "date": "12-09",
+          "weekday": "周三",
+          "label": "Day 4",
+          "budget": "4h+4h",
+          "rest": false,
+          "note": "周三向科研倾斜，形成周四可直接使用的 4–6 页文献调研汇报版本。",
+          "tasks": [
+            {"id": "w1d3-theory", "kind": "theory", "text": "训练循环工程化：配置、日志、Checkpoint 与断点恢复", "done": false},
+            {"id": "w1d3-code", "kind": "code", "text": "接通 Windows 4060 / 远端训练环境与恢复检查", "done": false},
+            {"id": "w1d3-paper", "kind": "paper", "text": "TinyStories: How Small Can LMs Be?", "done": false},
+            {"id": "w1d3-res", "kind": "research", "text": "SceneMosaic + 整理周四文献调研汇报", "done": false}
+          ]
+        },
+        {
+          "id": "2026-12-10",
+          "date": "12-10",
+          "weekday": "周四",
+          "label": "Day 5",
+          "budget": "4h+4h",
+          "rest": false,
+          "note": "周四正式组会汇报，按导师反馈定下下一科研周期任务。",
+          "tasks": [
+            {"id": "w1d4-theory", "kind": "theory", "text": "首份显存/吞吐测量口径与 W1 闭环核对", "done": false},
+            {"id": "w1d4-code", "kind": "code", "text": "短训练跑通、记录首份 loss / 显存 / 吞吐基线", "done": false},
+            {"id": "w1d4-res", "kind": "research", "text": "正式组会汇报 + Infinigen-Articulated（会后）", "done": false}
+          ]
+        },
+        {
+          "id": "2026-12-11",
+          "date": "12-11",
+          "weekday": "周五",
+          "label": "Day 6 · RL",
+          "budget": "5h+3h",
+          "rest": false,
+          "note": "周五切入 Posttrain RL 先修线（T3）。",
+          "tasks": [
+            {"id": "w1d5-theory", "kind": "theory", "text": "RL 先修：MDP、回报、Bellman 方程与动态规划", "link": "rl-mdp-basics", "done": false},
+            {"id": "w1d5-code", "kind": "code", "text": "极小离散环境手算 Bellman 更新 + 完善 W1 闭环", "done": false},
+            {"id": "w1d5-paper", "kind": "paper", "text": "On the Theory of Dynamic Programming", "done": false},
+            {"id": "w1d5-res", "kind": "research", "text": "按周四反馈拆解新科研周期（候选 Holodeck）", "done": false}
+          ]
+        },
+        {
+          "id": "2026-12-12",
+          "date": "12-12",
+          "weekday": "周六 · RL",
+          "label": "Day 7 · 复盘",
+          "budget": "5h+3h",
+          "rest": false,
+          "note": "完成第一轮 6 日双精读试行复盘，用真实耗时校准后续负荷。",
+          "tasks": [
+            {"id": "w1d6-theory", "kind": "theory", "text": "表格 Q-learning 与 W1 六问周复盘", "done": false},
+            {"id": "w1d6-code", "kind": "code", "text": "Q-learning 数值核对 + W1 Checkpoint 恢复验收", "done": false},
+            {"id": "w1d6-paper", "kind": "paper", "text": "Q-learning（Watkins & Dayan）", "done": false},
+            {"id": "w1d6-res", "kind": "research", "text": "推进科研任务 + 首周负荷记录（候选 SceneWeaver）", "done": false}
+          ]
+        },
+        {
+          "id": "2026-12-13",
+          "date": "12-13",
+          "weekday": "周日",
+          "label": "休息日",
+          "budget": "完整休息",
+          "rest": true,
+          "note": "严格保护周日完整休息与睡眠，不安排补账加班。",
+          "tasks": []
+        }
+      ]
+    },
+    {
+      "id": "W2",
+      "dates": "12-14 — 12-20",
+      "module": "P2 现代 Decoder",
+      "question": "每个组件承担什么，为什么这样组合？",
+      "deliverable": "17M 现代 Decoder（RMSNorm / RoPE / SwiGLU）、张量与参数设计卡、一项受控小消融",
+      "days": [
+        {"id": "2026-12-14", "date": "12-14", "weekday": "周一", "label": "W2D1", "budget": "5h+3h", "rest": false, "tasks": [
+          {"id": "w2d1-t", "kind": "theory", "text": "Pre-Norm vs Post-Norm 与梯度流稳定性", "done": false},
+          {"id": "w2d1-p", "kind": "paper", "text": "On Layer Normalization in the Transformer Architecture", "done": false}
+        ]},
+        {"id": "2026-12-15", "date": "12-15", "weekday": "周二", "label": "W2D2", "budget": "5h+3h", "rest": false, "tasks": [
+          {"id": "w2d2-t", "kind": "theory", "text": "RMSNorm 机制、计算量与精度核对", "done": false},
+          {"id": "w2d2-p", "kind": "paper", "text": "Root Mean Square Layer Normalization", "done": false}
+        ]},
+        {"id": "2026-12-16", "date": "12-16", "weekday": "周三", "label": "W2D3", "budget": "4h+4h", "rest": false, "tasks": [
+          {"id": "w2d3-t", "kind": "theory", "text": "RoPE 旋转位置编码推导与相对位置性质", "done": false},
+          {"id": "w2d3-p", "kind": "paper", "text": "RoFormer: Enhanced Transformer with RoPE", "done": false}
+        ]},
+        {"id": "2026-12-17", "date": "12-17", "weekday": "周四", "label": "W2D4", "budget": "4h+4h", "rest": false, "tasks": [
+          {"id": "w2d4-t", "kind": "theory", "text": "SwiGLU 门控 FFN 与 17M 现代 Decoder 组装消融", "done": false},
+          {"id": "w2d4-p", "kind": "paper", "text": "GLU Variants Improve Transformer", "done": false}
+        ]},
+        {"id": "2026-12-18", "date": "12-18", "weekday": "周五 · RL", "label": "W2D5", "budget": "5h+3h", "rest": false, "tasks": [
+          {"id": "w2d5-t", "kind": "theory", "text": "RL 先修：MC / TD / Bootstrap 与 SARSA", "done": false},
+          {"id": "w2d5-p", "kind": "paper", "text": "Learning to Predict by the Methods of Temporal Differences", "done": false}
+        ]},
+        {"id": "2026-12-19", "date": "12-19", "weekday": "周六 · RL", "label": "W2D6", "budget": "5h+3h", "rest": false, "tasks": [
+          {"id": "w2d6-t", "kind": "theory", "text": "DQN（Replay + Target）走读与 W2 复盘", "done": false},
+          {"id": "w2d6-p", "kind": "paper", "text": "Human-level control through deep reinforcement learning", "done": false}
+        ]},
+        {"id": "2026-12-20", "date": "12-20", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W3",
+      "dates": "12-21 — 12-27",
+      "module": "P2 架构演进 · I2/I5",
+      "question": "Attention、有限状态、条件计算分别处理什么成本？",
+      "deliverable": "GQA/MLA、SSM/Hybrid、MoE 对比矩阵；实现 GQA + KV Cache 与一个替代 Block 小实验",
+      "days": [
+        {"id": "2026-12-21", "date": "12-21", "weekday": "周一", "label": "W3D1", "budget": "5h+3h", "rest": false, "tasks": [
+          {"id": "w3d1-p", "kind": "paper", "text": "GQA: Training Generalized Multi-Query Transformer", "done": false},
+          {"id": "w3d1-c", "kind": "code", "text": "实现 GQA 与正确 KV Cache", "done": false}
+        ]},
+        {"id": "2026-12-22", "date": "12-22", "weekday": "周二", "label": "W3D2", "budget": "5h+3h", "rest": false, "tasks": [
+          {"id": "w3d2-p", "kind": "paper", "text": "Mamba: Linear-Time Sequence Modeling with Selective SSMs", "done": false}
+        ]},
+        {"id": "2026-12-23", "date": "12-23", "weekday": "周三", "label": "W3D3", "budget": "4h+4h", "rest": false, "tasks": [
+          {"id": "w3d3-p", "kind": "paper", "text": "Gated Delta Networks: Improving Mamba2 with Delta Rule", "done": false}
+        ]},
+        {"id": "2026-12-24", "date": "12-24", "weekday": "周四", "label": "W3D4", "budget": "4h+4h", "rest": false, "tasks": [
+          {"id": "w3d4-p", "kind": "paper", "text": "Olmo Hybrid: From Theory to Practice and Back", "done": false},
+          {"id": "w3d4-c", "kind": "code", "text": "简化 Linear/Delta 或 4-专家 Toy MoE 机制实验", "done": false}
+        ]},
+        {"id": "2026-12-25", "date": "12-25", "weekday": "周五 · RL", "label": "W3D5", "budget": "5h+3h", "rest": false, "tasks": [
+          {"id": "w3d5-p", "kind": "paper", "text": "REINFORCE（Williams 1992）+ Baseline 方差实验", "done": false}
+        ]},
+        {"id": "2026-12-26", "date": "12-26", "weekday": "周六 · RL", "label": "W3D6", "budget": "5h+3h", "rest": false, "tasks": [
+          {"id": "w3d6-p", "kind": "paper", "text": "Policy Gradient Methods with Function Approximation", "done": false}
+        ]},
+        {"id": "2026-12-27", "date": "12-27", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W4",
+      "dates": "12-28 — 01-03",
+      "module": "P3 优化 · D2/D3",
+      "question": "当 loss 不稳或泛化差时，怎样区分实现、数值、学习率和数据因素？",
+      "deliverable": "稳定训练配方（AdamW / Warmup / AMP / 累积）、冻结数据清单、一项学习率或数据对照",
+      "days": [
+        {"id": "2026-12-28", "date": "12-28", "weekday": "周一", "label": "W4D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w4d1-p", "kind": "paper", "text": "Decoupled Weight Decay Regularization (AdamW)", "done": false}]},
+        {"id": "2026-12-29", "date": "12-29", "weekday": "周二", "label": "W4D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w4d2-p", "kind": "paper", "text": "Mixed Precision Training（BF16 / FP16 / GradScaler）", "done": false}]},
+        {"id": "2026-12-30", "date": "12-30", "weekday": "周三", "label": "W4D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w4d3-p", "kind": "paper", "text": "Deduplicating Training Data Makes LMs Better", "done": false}]},
+        {"id": "2026-12-31", "date": "12-31", "weekday": "周四", "label": "W4D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w4d4-p", "kind": "paper", "text": "DoReMi: Optimizing Data Mixtures", "done": false}]},
+        {"id": "2027-01-01", "date": "01-01", "weekday": "周五 · RL", "label": "W4D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w4d5-p", "kind": "paper", "text": "GAE（Schulman et al.）+ 手写 GAE 终止/截断核对", "done": false}]},
+        {"id": "2027-01-02", "date": "01-02", "weekday": "周六 · RL", "label": "W4D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w4d6-p", "kind": "paper", "text": "Asynchronous Methods for Deep RL (A3C)", "done": false}]},
+        {"id": "2027-01-03", "date": "01-03", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W5",
+      "dates": "01-04 — 01-10",
+      "module": "P4 Scaling · E1",
+      "question": "模型大小与训练 tokens 分别改变什么？",
+      "deliverable": "S (17M) / M (66M) / L (120M) 局部 Scaling 曲线、预算报告、冻结 A-Base",
+      "days": [
+        {"id": "2027-01-04", "date": "01-04", "weekday": "周一", "label": "W5D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w5d1-p", "kind": "paper", "text": "Scaling Laws for Neural Language Models (Kaplan)", "done": false}]},
+        {"id": "2027-01-05", "date": "01-05", "weekday": "周二", "label": "W5D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w5d2-p", "kind": "paper", "text": "Training Compute-Optimal LLMs (Chinchilla)", "done": false}]},
+        {"id": "2027-01-06", "date": "01-06", "weekday": "周三", "label": "W5D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w5d3-p", "kind": "paper", "text": "Scaling Data-Constrained Language Models", "done": false}]},
+        {"id": "2027-01-07", "date": "01-07", "weekday": "周四", "label": "W5D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w5d4-p", "kind": "paper", "text": "Beyond Chinchilla-Optimal（推理成本纳入 Scaling）", "done": false}]},
+        {"id": "2027-01-08", "date": "01-08", "weekday": "周五 · RL", "label": "W5D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w5d5-p", "kind": "paper", "text": "TRPO + 接通 CPU Mini PPO 一次更新", "link": "rl-ppo-trpo", "done": false}]},
+        {"id": "2027-01-09", "date": "01-09", "weekday": "周六 · RL", "label": "W5D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w5d6-p", "kind": "paper", "text": "Proximal Policy Optimization Algorithms (PPO)", "link": "rl-ppo-trpo", "done": false}]},
+        {"id": "2027-01-10", "date": "01-10", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W6",
+      "dates": "01-11 — 01-17",
+      "module": "M1 Midtrain 适配",
+      "question": "更换数据配方是否优于同预算原配方续训？",
+      "deliverable": "同一 A-Base 出发的 C1/C2 受控对照、目标/原域表现、A-Mid-domain",
+      "days": [
+        {"id": "2027-01-11", "date": "01-11", "weekday": "周一", "label": "W6D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w6d1-p", "kind": "paper", "text": "Don't Stop Pretraining (DAPT/TAPT)", "done": false}]},
+        {"id": "2027-01-12", "date": "01-12", "weekday": "周二", "label": "W6D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w6d2-p", "kind": "paper", "text": "Simple & Scalable Strategies to Continually Pre-train LLMs", "done": false}]},
+        {"id": "2027-01-13", "date": "01-13", "weekday": "周三", "label": "W6D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w6d3-p", "kind": "paper", "text": "RegMix: Data Mixture as Regression", "done": false}]},
+        {"id": "2027-01-14", "date": "01-14", "weekday": "周四", "label": "W6D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w6d4-p", "kind": "paper", "text": "Rho-1: Not All Tokens Are What You Need", "done": false}]},
+        {"id": "2027-01-15", "date": "01-15", "weekday": "周五 · RL", "label": "W6D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w6d5-p", "kind": "paper", "text": "Soft Actor-Critic (SAC)", "done": false}]},
+        {"id": "2027-01-16", "date": "01-16", "weekday": "周六 · RL", "label": "W6D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w6d6-p", "kind": "paper", "text": "Conservative Q-Learning (CQL)", "done": false}]},
+        {"id": "2027-01-17", "date": "01-17", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W7",
+      "dates": "01-18 — 01-24",
+      "module": "M2 长上下文 · I/E",
+      "question": "输入变长后，模型是否真的用上更多信息？",
+      "deliverable": "小幅上下文扩展（256→512/1024）、短程续训对照、位置诊断与 A-Mid-context",
+      "days": [
+        {"id": "2027-01-18", "date": "01-18", "weekday": "周一", "label": "W7D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w7d1-p", "kind": "paper", "text": "Extending Context Window via Positional Interpolation", "done": false}]},
+        {"id": "2027-01-19", "date": "01-19", "weekday": "周二", "label": "W7D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w7d2-p", "kind": "paper", "text": "YaRN: Efficient Context Window Extension", "done": false}]},
+        {"id": "2027-01-20", "date": "01-20", "weekday": "周三", "label": "W7D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w7d3-p", "kind": "paper", "text": "Lost in the Middle: How LMs Use Long Contexts", "done": false}]},
+        {"id": "2027-01-21", "date": "01-21", "weekday": "周四", "label": "W7D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w7d4-p", "kind": "paper", "text": "RULER: What's the Real Context Size?", "done": false}]},
+        {"id": "2027-01-22", "date": "01-22", "weekday": "周五 · RL", "label": "W7D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w7d5-p", "kind": "paper", "text": "Safe and Efficient Off-Policy RL (Retrace)", "done": false}]},
+        {"id": "2027-01-23", "date": "01-23", "weekday": "周六 · RL", "label": "W7D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w7d6-p", "kind": "paper", "text": "IMPALA (V-trace & Actor-Learner)", "done": false}]},
+        {"id": "2027-01-24", "date": "01-24", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W8",
+      "dates": "01-25 — 01-31",
+      "module": "T1 Posttrain · SFT",
+      "question": "底座怎样学会任务接口与示范行为？",
+      "deliverable": "A-SFT + 成熟 B 基模 B-SFT、逐 token Assistant Mask 与 Held-out 评测",
+      "days": [
+        {"id": "2027-01-25", "date": "01-25", "weekday": "周一", "label": "W8D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w8d1-p", "kind": "paper", "text": "LIMA: Less Is More for Alignment", "done": false}]},
+        {"id": "2027-01-26", "date": "01-26", "weekday": "周二", "label": "W8D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w8d2-p", "kind": "paper", "text": "LoRA: Low-Rank Adaptation of LLMs", "done": false}]},
+        {"id": "2027-01-27", "date": "01-27", "weekday": "周三", "label": "W8D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w8d3-p", "kind": "paper", "text": "QLoRA: Efficient Finetuning of Quantized LLMs", "done": false}]},
+        {"id": "2027-01-28", "date": "01-28", "weekday": "周四", "label": "W8D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w8d4-p", "kind": "paper", "text": "Visual Instruction Tuning (LLaVA)", "done": false}]},
+        {"id": "2027-01-29", "date": "01-29", "weekday": "周五 · RL", "label": "W8D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w8d5-p", "kind": "paper", "text": "Deep RL from Human Preferences", "done": false}]},
+        {"id": "2027-01-30", "date": "01-30", "weekday": "周六 · RL", "label": "W8D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w8d6-p", "kind": "paper", "text": "Fine-Tuning Language Models from Human Preferences", "done": false}]},
+        {"id": "2027-01-31", "date": "01-31", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W9",
+      "dates": "02-01 — 02-07",
+      "module": "T2 偏好优化 · E3",
+      "question": "偏好信息怎样改变概率与行为？",
+      "deliverable": "手写 DPO Loss 核对、B-DPO 训练与长度/任务/偏好对照表",
+      "days": [
+        {"id": "2027-02-01", "date": "02-01", "weekday": "周一", "label": "W9D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w9d1-p", "kind": "paper", "text": "Direct Preference Optimization (DPO)", "done": false}]},
+        {"id": "2027-02-02", "date": "02-02", "weekday": "周二", "label": "W9D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w9d2-p", "kind": "paper", "text": "RRHF: Rank Responses to Align LMs", "done": false}]},
+        {"id": "2027-02-03", "date": "02-03", "weekday": "周三", "label": "W9D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w9d3-p", "kind": "paper", "text": "SimPO: Reference-Free Preference Optimization", "done": false}]},
+        {"id": "2027-02-04", "date": "02-04", "weekday": "周四", "label": "W9D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w9d4-p", "kind": "paper", "text": "ORPO: Monolithic Preference Optimization", "done": false}]},
+        {"id": "2027-02-05", "date": "02-05", "weekday": "周五 · RL", "label": "W9D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w9d5-p", "kind": "paper", "text": "SLiC-HF: Sequence Likelihood Calibration", "done": false}]},
+        {"id": "2027-02-06", "date": "02-06", "weekday": "周六 · RL", "label": "W9D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w9d6-p", "kind": "paper", "text": "IPO: A General Theoretical Paradigm for Preference Learning", "done": false}]},
+        {"id": "2027-02-07", "date": "02-07", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W10",
+      "dates": "02-08 — 02-14",
+      "module": "T3 LM RL / RLVR",
+      "question": "生成、反馈和策略更新怎样形成闭环？",
+      "deliverable": "单卡串行 B-GRPO 最小闭环、Reward 与独立 Success、采样预算记录",
+      "days": [
+        {"id": "2027-02-08", "date": "02-08", "weekday": "周一", "label": "W10D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w10d1-p", "kind": "paper", "text": "REINFORCE++", "done": false}]},
+        {"id": "2027-02-09", "date": "02-09", "weekday": "周二", "label": "W10D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w10d2-p", "kind": "paper", "text": "DeepSeekMath (GRPO)", "link": "rl-llm-rl-algorithms", "done": false}]},
+        {"id": "2027-02-10", "date": "02-10", "weekday": "周三", "label": "W10D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w10d3-p", "kind": "paper", "text": "Back to Basics: Revisiting REINFORCE Style Optimization", "done": false}]},
+        {"id": "2027-02-11", "date": "02-11", "weekday": "周四", "label": "W10D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w10d4-p", "kind": "paper", "text": "Scaling LLM Test-Time Compute Optimally", "done": false}]},
+        {"id": "2027-02-12", "date": "02-12", "weekday": "周五 · RL", "label": "W10D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w10d5-p", "kind": "paper", "text": "DAPO: An Open-Source LLM RL System at Scale", "done": false}]},
+        {"id": "2027-02-13", "date": "02-13", "weekday": "周六 · RL", "label": "W10D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w10d6-p", "kind": "paper", "text": "Understanding R1-Zero-Like Training (Dr.GRPO)", "done": false}]},
+        {"id": "2027-02-14", "date": "02-14", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W11",
+      "dates": "02-15 — 02-21",
+      "module": "I2/I3/I4/I5 · E4",
+      "question": "策略版本、数值、采样与评测不一致时怎样定位？",
+      "deliverable": "Rollout 数据流、离线滞后/Ratio 分析、训练推理成本表、六模块评测复核",
+      "days": [
+        {"id": "2027-02-15", "date": "02-15", "weekday": "周一", "label": "W11D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w11d1-p", "kind": "paper", "text": "FlashAttention: IO-Awareness", "link": "infra-attention-kernels", "done": false}]},
+        {"id": "2027-02-16", "date": "02-16", "weekday": "周二", "label": "W11D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w11d2-p", "kind": "paper", "text": "ZeRO: Memory Optimizations", "done": false}]},
+        {"id": "2027-02-17", "date": "02-17", "weekday": "周三", "label": "W11D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w11d3-p", "kind": "paper", "text": "PagedAttention (vLLM)", "done": false}]},
+        {"id": "2027-02-18", "date": "02-18", "weekday": "周四", "label": "W11D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w11d4-p", "kind": "paper", "text": "OLMES: A Standard for LM Evaluations", "done": false}]},
+        {"id": "2027-02-19", "date": "02-19", "weekday": "周五 · RL", "label": "W11D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w11d5-p", "kind": "paper", "text": "RLVR Implicitly Incentivizes Correct Reasoning in Base LLMs", "done": false}]},
+        {"id": "2027-02-20", "date": "02-20", "weekday": "周六 · RL", "label": "W11D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w11d6-p", "kind": "paper", "text": "Does RLVR Extend Reasoning Boundaries? (VLMs)", "done": false}]},
+        {"id": "2027-02-21", "date": "02-21", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W12",
+      "dates": "02-22 — 02-28",
+      "module": "P1 跨模态生成目标",
+      "question": "换成扩散 / Flow 后，六模块各改变什么？",
+      "deliverable": "AR / VAE / 去噪 / Flow 六模块对照表 + 二维 Toy Flow Matching 与轨迹图",
+      "days": [
+        {"id": "2027-02-22", "date": "02-22", "weekday": "周一", "label": "W12D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w12d1-p", "kind": "paper", "text": "Auto-Encoding Variational Bayes (VAE)", "done": false}]},
+        {"id": "2027-02-23", "date": "02-23", "weekday": "周二", "label": "W12D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w12d2-p", "kind": "paper", "text": "Denoising Diffusion Probabilistic Models (DDPM)", "done": false}]},
+        {"id": "2027-02-24", "date": "02-24", "weekday": "周三", "label": "W12D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w12d3-p", "kind": "paper", "text": "Flow Matching for Generative Modeling", "done": false}]},
+        {"id": "2027-02-25", "date": "02-25", "weekday": "周四", "label": "W12D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w12d4-p", "kind": "paper", "text": "Scalable Diffusion Models with Transformers (DiT)", "done": false}]},
+        {"id": "2027-02-26", "date": "02-26", "weekday": "周五 · RL", "label": "W12D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w12d5-p", "kind": "paper", "text": "Let's Verify Step by Step (PRM)", "done": false}]},
+        {"id": "2027-02-27", "date": "02-27", "weekday": "周六 · RL", "label": "W12D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w12d6-p", "kind": "paper", "text": "Verifier-Induced Support Reshaping", "done": false}]},
+        {"id": "2027-02-28", "date": "02-28", "weekday": "周日", "label": "休息日", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    },
+    {
+      "id": "W13",
+      "dates": "03-01 — 03-07",
+      "module": "六模块整合 · 总验收",
+      "question": "能否独立解释每个 Checkpoint 及其证据边界？",
+      "deliverable": "可复现仓库、完整训练报告与血缘图、30 分钟口头答辩、下季度最多 3 个缺口",
+      "days": [
+        {"id": "2027-03-01", "date": "03-01", "weekday": "周一", "label": "W13D1", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w13d1-p", "kind": "paper", "text": "Distilling the Knowledge in a Neural Network", "done": false}]},
+        {"id": "2027-03-02", "date": "03-02", "weekday": "周二", "label": "W13D2", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w13d2-p", "kind": "paper", "text": "Are Emergent Abilities of LLMs a Mirage?", "done": false}]},
+        {"id": "2027-03-03", "date": "03-03", "weekday": "周三", "label": "W13D3", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w13d3-p", "kind": "paper", "text": "动态精读 1：最能纠正六模块理解的工作", "done": false}]},
+        {"id": "2027-03-04", "date": "03-04", "weekday": "周四", "label": "W13D4", "budget": "4h+4h", "rest": false, "tasks": [{"id": "w13d4-p", "kind": "paper", "text": "动态精读 2：与当前模型/评估直接相关的新工作", "done": false}]},
+        {"id": "2027-03-05", "date": "03-05", "weekday": "周五 · RL", "label": "W13D5", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w13d5-p", "kind": "paper", "text": "Deep Reinforcement Learning that Matters", "done": false}]},
+        {"id": "2027-03-06", "date": "03-06", "weekday": "周六 · 答辩", "label": "W13D6", "budget": "5h+3h", "rest": false, "tasks": [{"id": "w13d6-t", "kind": "theory", "text": "30 分钟总答辩 + 干净环境重跑验收", "done": false}]},
+        {"id": "2027-03-07", "date": "03-07", "weekday": "周日", "label": "收官休息", "budget": "完整休息", "rest": true, "tasks": []}
+      ]
+    }
+  ]
+}

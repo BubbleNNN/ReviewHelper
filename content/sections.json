@@ -9,5 +9,6 @@
   {"id": "qa",     "group": "自测", "title": "速问速答",       "kind": "qa",       "dir": "content/qa",               "track": "gen",   "blurb": "翻卡自测，标记会与不会"},
   {"id": "base-day01", "group": "基模课程", "title": "Day 1 · 从文本表示到语言模型训练接口", "kind": "doc", "dir": "content/base-models/day01", "track": "gen", "blurb": "三讲理论，最后从零实现 byte-BPE，并在 Mac CPU 上训练第一个 next-token 模型。"},
   {"id": "base-day02", "group": "基模课程", "title": "Day 2 · 从编码文本到正确训练信号", "kind": "doc", "dir": "content/base-models/day02", "track": "gen", "blurb": "BOS/EOS/PAD 与 Batch 构造、稳定交叉熵与梯度累积陷阱、三种 Mask 与四项零步验收。"},
+  {"id": "base-day03", "group": "基模课程", "title": "Day 3 · Causal Self-Attention 与最小 Decoder", "kind": "doc", "dir": "content/base-models/day03", "track": "gen", "blurb": "Scaled Dot-Product Attention、残差流与 Pre-LN、零未来泄漏与 axp/bxq 理论下界腰斩。"},
   {"id": "base-papers", "group": "精读笔记", "title": "基模论文精读", "kind": "doc", "dir": "content/base-models/papers", "track": "rl", "blurb": "独立全文精读后的结构化笔记：研究动机、核心 Insight、实验口径与工程边界。"}
 ]

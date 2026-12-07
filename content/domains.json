@@ -24,6 +24,7 @@
     "tagline": "从原始文本到单卡模型训练",
     "intro": "用三个月训练自己的小型语言模型。先从零预训练并比较三个独立尺寸，再从一个基座继续训练和微调；用同一套数据、评测与算力记录追踪每次改变。",
     "roles": ["Data", "Pretrain", "Midtrain", "Posttrain", "Evaluation", "Infra"],
-    "sections": ["base-day01", "base-day02", "base-papers"]
+    "plan": "content/base-models/plan.json",
+    "sections": ["base-day01", "base-day02", "base-day03", "base-papers"]
   }
 ]

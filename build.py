@@ -137,6 +137,11 @@ def main():
             if sid not in sec_ids:
                 sys.exit(f"领域 {d['id']} 引用了不存在的栏目: {sid}")
             used.add(sid)
+        if d.get("plan"):
+            plan_path = ROOT / d["plan"]
+            if not plan_path.exists():
+                sys.exit(f"领域 {d['id']} 引用的计划文件不存在: {d['plan']}")
+            d["planData"] = json.loads(plan_path.read_text(encoding="utf-8"))
     for sid in sorted(sec_ids - used):
         print(f"提示：栏目 {sid} 没有被任何领域引用，网页上不会出现")
 
