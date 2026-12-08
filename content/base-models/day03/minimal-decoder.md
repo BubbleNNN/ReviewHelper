@@ -1,82 +1,105 @@
 ---
-title: 第二讲 · Multi-Head、残差流与最小 Decoder 为什么非得这么拼？
-summary: 讲清 Multi-Head 并行子空间路由、Anthropic 残差流总线视角、Pre-LN 救活深层训练的理论证据、GPT-2 的 1/√(2L) 初始化缩放、FFN 键值记忆假说与位置编码的必要性。
-tags: Day 3, Pretrain, Architecture, Decoder
+title: 第二讲 · 从单头到最小 Decoder：四块核心积木的数学推导与架构图
+summary: 逐一证明四块积木为什么非加不可：Multi-Head 的低秩并行求和分解、Pre-LN vs Post-LN 的链式法则梯度推导与 1/√(2L) 方差缩放、FFN 键值记忆展开、无位置编码的置换等变性证明。
+tags: Day 3, Pretrain, Architecture, Derivation
 order: 2
 ---
 
-单个 Causal Self-Attention 层只能算一次加权平均，离一个能真正写文章、做推理的语言模型还差四块关键拼图：**多头（Multi-Head）、残差连接 + 归一化（Residual & Pre-LN）、前馈网络（FFN）、位置编码（Positional Embedding）**。
+单个 Causal Self-Attention 层只能算一次加权平均，离一台能真正稳定训练、记住知识的语言模型还差四块核心积木：**Multi-Head、Pre-LN 残差流、FFN、位置编码**。
 
-这一讲不按零件说明书枯燥报菜名，而是直接回答每个组件背后的**“非它不可的理由”**与一线训练 Know-how。
-
-## 一、Multi-Head：把单一焦点拆成多个并行专业小组
-
-假设你正在预测句子 `"The trophy didn't fit into the brown suitcase because it was too [?]` 的下一个词。为了猜对 `big`（指代 trophy）还是 `small`（指代 suitcase），模型在同一个位置上**同时需要追踪多条完全不同的关系**：
-- 一条线盯住**局部语法**（`was too` 后面该接形容词）；
-- 一条线盯住**指代关系**（`it` 指向 `trophy`）；
-- 一条线盯住**动词逻辑**（`didn't fit` 决定大小方向）。
-
-如果只有一个注意力头，单个 `softmax` 分布往往只能把高权重压在一两个位置上，很难同时干好几件完全不同的事。
-
-**Multi-Head Attention 的解法极优雅**：不增加总维度 $d$，而是把 $d$ 均匀切成 $H$ 份（每头维度 $d_k = d / H$，例如我们 17M 小模型 $d=384, H=6, d_k=64$）。每个头在自己独立的低秩子空间里各自做 QKV 投影和因果注意力，算完后把 $H$ 份输出直接拼接（concat）回 $d$ 维，最后过一个输出投影矩阵 $W_O \in \mathbb{R}^{d \times d}$ 汇总。
-
-> [!NOTE]
-> **一线工程视角：Multi-Head 并没有比单头多花线性投影参数！**
->
-> 合并实现时，Q/K/V 依然只需要 $3 d^2$ 个参数，输出投影 $W_O$ 是 $d^2$ 个参数，总计 **$4 d^2$**——和单头一模一样！在代码里，你既可以把 QKV 写成三个独立的 `Linear(d, d)`，也可以合成一个 `Linear(d, 3*d)` 一次矩阵乘算完再 `split` + `view(B, T, H, d_k).transpose(1, 2)`。**两者数学 100% 等价**，后者在 GPU 上减少 kernel launch 次数更快；今天由你自己决定怎么抽象！
-
-## 二、用“残差流（Residual Stream）”看透整个 Decoder Block
-
-大多数教材把 Transformer 画成一层压一层的“汉堡包”，但 [Anthropic《A Mathematical Framework for Transformer Circuits》（2021）](https://transformer-circuits.pub/2021/framework/index.html) 提出了一个好用十倍的视角——**把残差连接想象成一条贯穿从底到顶的“共享内存总线（Residual Stream）”**：
-
-<div class="flow"><span>Token + Pos Emb<small>写入总线 x₀</small></span><i>→</i><span class="f-infra">x + Attn(LN(x))<small>跨位置搬运信息并累加</small></span><i>→</i><span class="f-rl">x + FFN(LN(x))<small>单位置查表计算并累加</small></span><i>→</i><span>重复 L 层</span><i>→</i><span class="f-accent">Final LN → LM Head<small>从总线读出 Logits</small></span></div>
-
-在这个视角下，每一层的 Attention 和 FFN 都只是**插在总线上的读写插件**：
-- 先从总线 `x` 读出当前状态（过一次 LayerNorm）；
-- 算出一份增量 $\Delta x$，用加法 `x = x + Δx` 写回总线；
-- **甚至连 Multi-Head 里的 $H$ 个头，本质上都是各自独立往总线里做加法的并行插件**（因为分块拼接再乘 $W_O$ 等价于 $\sum_{h=1}^H O_h W_O^{(h)}$）！
-
-### 为什么现代模型全抛弃了原论文的 Post-LN，改用 Pre-LN？
-
-2017 年原版 Transformer 把 LayerNorm 放在残差加法**外面**：$x' = \operatorname{LN}(x + \operatorname{SubLayer}(x))$（**Post-LN**）。
-而从 GPT-2、Llama 到今天几乎所有现代 Decoder，全都把 LayerNorm 挪进了残差分支**里面**：$x' = x + \operatorname{SubLayer}(\operatorname{LN}(x))$（**Pre-LN**），并在最后一层输出前补一个 `Final LN`。
-
-为什么？[Xiong 等人（*On Layer Normalization in the Transformer Architecture*, ICML 2020, arXiv:2002.04745）](https://arxiv.org/abs/2002.04745) 用平均场理论一针见血地给出了证明：
-- **Post-LN 的死穴**：反向传播经过主干时，梯度每退一层就要被 `LayerNorm` 的雅可比矩阵缩放一次，导致**初始化时顶层参数梯度暴大、底层梯度极小**。如果没有极其精细的学习率 warmup，训练前几步直接炸成 NaN！
-- **Pre-LN 的救赎**：主干残差通路变成了一条**毫无阻挡的纯加法高速公路**（$\frac{\partial x_L}{\partial x_0}$ 里直接含有一个单位矩阵 $I$），梯度初始化就极其健康平稳，哪怕不加 warmup 也能稳稳训起来！
-
-> [!TIP]
-> **顶级一线 Know-how（GPT-2 §2.3 & Karpathy `nanoGPT`）：残差输出投影为什么要乘 $\dfrac{1}{\sqrt{2L}}$？**
->
-> Pre-LN 虽然救活了梯度，却带来一个小副作用：一个 $L$ 层的 Decoder 里，总线 `x` 一共经历了 **$2L$ 次残差加法**（每层 1 次 Attention + 1 次 FFN）。如果每次加进来的增量方差都是 $1$，到了第 $L$ 层，总线激活的方差就会膨胀成 $2L$ 倍！
->
-> 所以 [GPT-2 论文 §2.3](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf) 和 Andrej Karpathy 的 [`nanoGPT`](https://github.com/karpathy/nanoGPT) 都藏着一行极其关键的初始化细节：把每个残差分支的**最后一个线性投影层**（Attention 的 $W_O$ 和 FFN 的第二层输出投影）的权重初始化标准差按 **$\dfrac{0.02}{\sqrt{2L}}$** 缩小，保证不管堆 8 层还是 80 层，残差流方差始终稳如泰山！
-
-## 三、FFN（前馈网络）到底在干什么？为什么它占了模型三分之二的参数？
-
-看完 Attention，很多人会疑惑：既然 Attention 这么神，为什么每层后面非得拖一个结构极其笨重的两层 MLP（先升维 $d \to 4d$，过 GELU/ReLU 激活，再降维 $4d \to d$），参数量高达 $8 d^2$，整整是 Attention（$4 d^2$）的两倍？
-
-从系统分工看，Transformer 的每一层都在做一场**空间与通道的接力**：
-- **Attention = Token Mixing（跨位置搬运信息）**：只做线性加权平均，本身几乎没有非线性特征变换能力；
-- **FFN = Channel Mixing（单位置深度思考与查表）**：对每个 token 独立做高维非线性映射，把 Attention 刚搬过来的多源上下文线索“融合成新概念”。
-
-更深一层，[Geva 等人（*Transformer Feed-Forward Layers Are Key-Value Memories*, EMNLP 2021）](https://aclanthology.org/2021.emnlp-main.446/) 发现了一个极其震撼的事实：**FFN 的第一层矩阵 $W_1$ 就像几千上万把“模式检测钥匙（Keys）”，第二层矩阵 $W_2$ 就像对应的“知识值（Values）”**！
-- 当某个隐状态触发了第 $i$ 个神经元（例如检测到“法国首都”的语义模式），$\operatorname{GELU}(x W_1)_i$ 就会亮起，把 $W_2$ 的第 $i$ 行（对应“巴黎”的特征向量）直接加进残差流！
-- 这也是为什么现代大模型（包括 MoE 架构）疯狂扩容的都是 FFN 层——**Attention 是短期工作记忆和搬运工，FFN 是海量的长期参数化事实记忆库！**
-
-## 四、没有位置编码的 Transformer 是“词袋”
-
-最后一块拼图：如果直接把词嵌入送进 Self-Attention，你会发现一个尴尬的数学事实——**自注意力本身对序列顺序完全失明**（数学上叫**置换等变性 Permutation Equivariance**）。
-
-拿句子 `"狗咬人"` 和 `"人咬狗"` 来说：如果不加位置信息、只看两两内积 $q_i^\top k_j$，在集合意义下每个词看见的邻居完全一样（加上因果掩码虽然能区分谁在谁前面，但模型根本分不清“前 1 个词”和“前 50 个词”的距离远近！）。
-
-为了把位置信息注入残差流，有两代主流做法：
-1. **第一代（GPT-2 路线 · 今天最小 Decoder 采用）**：建一张可学习的位置嵌入表 $P \in \mathbb{R}^{T_{\max} \times d}$，在入口直接相加 $x_0 = E[\text{token\_ids}] + P[0 \dots T-1]$。极其直观、3 行代码就能跑通整个最小闭环；缺点是超出训练长度 $T_{\max}$ 就查不到表，没法外推。
-2. **第二代（Llama / Qwen / DeepSeek 现代标配 · 下周 W2 升级）**：**RoPE（旋转位置编码）**，把相对位置信息直接旋转进每一层的 $Q$ 和 $K$ 里，同时把 LayerNorm 升级为 **RMSNorm**、把普通 GELU FFN 升级为 **SwiGLU**。
-
-> [!KEY]
-> **今天（Day 3）的架构边界**：我们先用最干净、零黑盒的 **Pre-LN + Learned Pos Emb + Causal Multi-Head Attention + GELU FFN + Weight Tying** 搭出最小 Decoder 闭环，把数据流、张量形状、梯度和防泄漏测试焊死；下周 W2 再逐一替换成 RMSNorm / RoPE / SwiGLU 并做受控消融！
+这一讲按同一个铁律推进：**每加一块积木，都先问“不加它会出什么数学毛病”，再把核心公式一行一行推透，配上计算图。**
 
 ---
 
-**衔接到第三讲**：积木和最小 Decoder 的结构都清楚了。现在我们把视野从“怎么算”拉高到第一性原理——看看这套结构在**最优传输（OT）、隐式梯度下降和现代 Hopfield** 眼里到底在做什么，以及五大竞争架构分别从哪里向它发起挑战。
+## 一、积木 1：Multi-Head Attention 的低秩并行求和分解
+
+假设句子是 `"The trophy didn't fit into the brown suitcase because it was too [?]`。在预测最后一个词时，模型需要**同时**追踪局部语法（`was too` 后接形容词）、指代关系（`it → trophy`）和动词反义逻辑（`didn't fit`）。单个 Softmax 分布往往只把概率压在 1–2 个位置上，很难同时干好几件完全正交的活。
+
+**Multi-Head 的做法**：把总宽度 $d$ 均匀切成 $H$ 个头，每头宽度 $d_k = d / H$（如我们 17M 小模型 $d=384, H=6, d_k=64$）。每个头 $h \in \{1, \dots, H\}$ 独立拥有投影矩阵 $W_Q^{(h)}, W_K^{(h)}, W_V^{(h)} \in \mathbb{R}^{d \times d_k}$，各自算完输出 $O^{(h)} \in \mathbb{R}^{T \times d_k}$，横向拼接后再过输出投影 $W_O \in \mathbb{R}^{d \times d}$。
+
+### 一个极其重要的代数真相：多头 = $H$ 条独立低秩电路的**加法叠加**！
+
+把 $W_O \in \mathbb{R}^{d \times d}$ 按行切成 $H$ 个水平分块 $W_O^{(h)} \in \mathbb{R}^{d_k \times d}$，按分块矩阵乘法展开：
+
+$$\operatorname{MHA}(X) = \big[O^{(1)}, \dots, O^{(H)}\big] \begin{pmatrix} W_O^{(1)} \\ \vdots \\ W_O^{(H)} \end{pmatrix} = \sum_{h=1}^{H} O^{(h)} W_O^{(h)} = \sum_{h=1}^{H} A^{(h)} \, X \underbrace{\big(W_V^{(h)} W_O^{(h)}\big)}_{\text{秩} \le d_k \text{ 的 OV 电路}}$$
+
+**这条等式直接给你两个一线直觉**：
+1. **参数量一分没多花**：总线性投影参数是 $H(3 d d_k + d_k d) = 4 d^2$，和单头完全一样！
+2. **Anthropic 的“残差流总线”视角（[Transformer Circuits, 2021](https://transformer-circuits.pub/2021/framework/index.html)）**：所有 $H$ 个头并不是“拼在一起互相纠缠”，而是**彼此完全独立地往同一条残差流 `x` 上做加法写入**！每个头拆成两条独立双线性电路：
+   - **QK 电路** $W_Q^{(h)} (W_K^{(h)})^\top$：决定“看哪几个历史位置”；
+   - **OV 电路** $W_V^{(h)} W_O^{(h)}$：秩不超过 $d_k$，决定“把什么低秩子空间信息搬进残差流”。
+
+---
+
+## 二、积木 2：Pre-LN vs Post-LN 的梯度推导与 $1/\sqrt{2L}$ 方差缩放
+
+2017 年原版 Transformer 用的是 **Post-LN**（把 LayerNorm 放在残差加法外面），但今天 GPT-2、Llama、Qwen、DeepSeek 几乎全员改成了 **Pre-LN**（把 LayerNorm 放进残差分支里面）。为什么？对比一下两者的反向传播图和链式法则就彻底明白了！
+
+<div class="diagram"><svg viewBox="0 0 680 230" width="680" height="230" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar3" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" class="d-arrow"/></marker></defs><text x="165" y="22" text-anchor="middle" class="d-text" font-weight="600">Post-LN（2017 原版：梯度穿过 LN 缩放）</text><rect x="115" y="182" width="100" height="32" rx="6" class="d-box"/><text x="165" y="202" text-anchor="middle" class="d-text">x_l</text><path d="M165,182 L165,112" class="d-line" marker-end="url(#ar3)"/><path d="M165,168 L245,168 L245,148" class="d-line" marker-end="url(#ar3)"/><rect x="198" y="114" width="96" height="32" rx="6" class="d-fill"/><text x="246" y="134" text-anchor="middle" class="d-text">SubLayer</text><path d="M245,114 L245,98 L182,98" class="d-line" marker-end="url(#ar3)"/><circle cx="165" cy="98" r="14" class="d-box"/><text x="165" y="102" text-anchor="middle" class="d-text" font-weight="700">+</text><path d="M165,84 L165,68" class="d-line" marker-end="url(#ar3)"/><rect x="108" y="34" width="114" height="32" rx="6" class="d-rl"/><text x="165" y="54" text-anchor="middle" class="d-text" font-weight="600">LayerNorm（拦路）</text><line x1="340" y1="16" x2="340" y2="218" stroke="var(--line)" stroke-dasharray="4 4"/><text x="510" y="22" text-anchor="middle" class="d-text" font-weight="600">Pre-LN（现代标配：无损梯度高速公路）</text><rect x="460" y="182" width="100" height="32" rx="6" class="d-box"/><text x="510" y="202" text-anchor="middle" class="d-text">x_l</text><path d="M510,182 L510,66" stroke="var(--infra)" stroke-width="2.6" fill="none" marker-end="url(#ar3)"/><text x="458" y="122" text-anchor="middle" class="d-muted">纯加法直通 I</text><path d="M510,168 L595,168 L595,152" class="d-line" marker-end="url(#ar3)"/><rect x="548" y="122" width="94" height="28" rx="6" class="d-infra"/><text x="595" y="140" text-anchor="middle" class="d-text">LayerNorm</text><path d="M595,122 L595,104" class="d-line" marker-end="url(#ar3)"/><rect x="548" y="74" width="94" height="28" rx="6" class="d-fill"/><text x="595" y="92" text-anchor="middle" class="d-text">SubLayer</text><path d="M595,74 L595,52 L526,52" class="d-line" marker-end="url(#ar3)"/><circle cx="510" cy="52" r="14" class="d-accent"/><text x="510" y="56" text-anchor="middle" class="d-text" font-weight="700">+</text></svg></div>
+
+### 1. 链式法则对比（[Xiong et al., ICML 2020, arXiv:2002.04745](https://arxiv.org/abs/2002.04745)）
+- **Pre-LN 展开**：把 $L$ 个子层一路展开，第 $L$ 层输出就是初始输入加上全部增量：
+  $$x_L = x_0 + \sum_{\ell=1}^{L} F_\ell\big(\operatorname{LN}(x_{\ell-1})\big)$$
+  对任意底层的 $x_0$ 求偏导，直接出现一个**无损单位矩阵 $I$**：
+  $$\frac{\partial \mathcal{L}}{\partial x_0} = \frac{\partial \mathcal{L}}{\partial x_L}\left( \mathbf{I} + \sum_{\ell=1}^{L} \frac{\partial F_\ell(\operatorname{LN}(x_{\ell-1}))}{\partial x_0} \right)$$
+  哪怕网络堆到 100 层，顶层梯度也能沿单位矩阵 $I$ 原封不动传回第 0 层，初始化时每层梯度尺度极其平稳，不再对 warmup 极度敏感。
+- **Post-LN 的痛点**：因为 $\operatorname{LN}(c \cdot u) = \operatorname{LN}(u)$，对输入放大 $c$ 倍求导会吐出一个 **$1/c$ 的缩放因子**！在 Post-LN 里，主干每经过一层都要乘一次 LayerNorm 雅可比，Xiong 等人用平均场理论证明：初始化时靠近输出层的梯度显著偏大、越往底层越被压缩，没有精细 warmup 几步就会训炸！
+
+### 2. Pre-LN 的副作用与 GPT-2 的 $\dfrac{1}{\sqrt{2L}}$ 缩放推导
+Pre-LN 带来一个隐蔽问题：每层 Block 包含 **2 次残差加法**（Attention 一次 + FFN 一次），$L$ 层总共加了 **$2L$ 次**！
+假设初始输入方差 $\operatorname{Var}(x_0) = 1$，每个残差分支输出 $\Delta x_k$ 彼此近似独立且方差为 $\sigma^2$，则第 $L$ 层残差流的方差会随深度线性膨胀：
+
+$$\operatorname{Var}(x_L) = \operatorname{Var}(x_0) + \sum_{k=1}^{2L} \operatorname{Var}(\Delta x_k) = 1 + 2L\sigma^2$$
+
+如果堆 48 层（$2L = 96$），顶层残差流激活值会被撑大近 10 倍！
+**解法（[GPT-2 §2.3](https://cdn.openai.com/better-language-models/language_models_are_unsupervised_multitask_learners.pdf) & Karpathy `nanoGPT`）**：将每个残差分支的**最后一层输出投影**（Attention 的 $W_O$ 和 FFN 的 $W_2$）初始化标准差缩小 $\dfrac{1}{\sqrt{2L}}$（即 $\text{std} = \frac{0.02}{\sqrt{2L}}$）。此时每项方差变为 $\frac{\sigma^2}{2L}$，于是：
+
+$$\operatorname{Var}(x_L) = 1 + 2L \cdot \frac{\sigma^2}{2L} = 1 + \sigma^2 = \mathbf{O(1)}$$
+
+无论 8 层还是 80 层，残差流的方差彻底与深度解耦！
+
+---
+
+## 三、积木 3：FFN 展开后，数学上就是一张静态 Key-Value 记忆表！
+
+每层 Attention 后面都紧跟着一个两层前馈网络（通常升维 4 倍，参数量 $8d^2$，占整台模型参数的 **2/3**）：
+
+$$\operatorname{FFN}(x) = \operatorname{GELU}(x W_1 + b_1)\, W_2, \qquad W_1 \in \mathbb{R}^{d \times d_{\text{ff}}},\ W_2 \in \mathbb{R}^{d_{\text{ff}} \times d}$$
+
+很多人只把它当黑盒 MLP，但 [Geva 等人（*Transformer Feed-Forward Layers Are Key-Value Memories*, EMNLP 2021](https://aclanthology.org/2021.emnlp-main.446/)）做了一步极其简单的矩阵展开——把 $W_1$ 按**列**拆成 $d_{\text{ff}}$ 个向量 $k_1, \dots, k_{d_{\text{ff}}}$，把 $W_2$ 按**行**拆成 $d_{\text{ff}}$ 个向量 $v_1, \dots, v_{d_{\text{ff}}}$，于是矩阵乘法精确等于：
+
+$$\operatorname{FFN}(x) = \sum_{i=1}^{d_{\text{ff}}} \underbrace{\operatorname{GELU}\big(x^\top k_i + b_{1,i}\big)}_{\text{第 } i \text{ 条记忆的激活门控 } m_i(x)} \cdot \underbrace{v_i}_{\text{第 } i \text{ 条知识向量}}$$
+
+**把这条公式和第一讲的 Attention 上下摆在一起看，整座 Transformer 的分工瞬间透明**：
+
+| 对比维度 | Self-Attention（$O = \sum_{j=1}^T a_{t,j} v_j$） | FFN（$\sum_{i=1}^{d_{\text{ff}}} m_i(x) v_i$） |
+|---|---|---|
+| **查的是哪张表？** | **动态工作记忆**：当前句子里前面 $T$ 个 token 的 $K, V$ | **静态长期知识库**：训练时固化进权重的 $d_{\text{ff}}$ 条参数 $(k_i, v_i)$ |
+| **混合方向** | **Token Mixing**（跨时间位置搬运信息） | **Channel Mixing**（单位置内部做非线性特征组合与事实检索） |
+| **归一化方式** | Softmax（强迫 $T$ 个位置互相竞争总计 1 份权重） | 逐神经元独立 GELU/SwiGLU（可同时激活上百条独立知识！） |
+
+---
+
+## 四、积木 4：三行证明——为什么没有位置编码的 Transformer 是“词袋”？
+
+假设把输入序列 $X \in \mathbb{R}^{T \times d}$ 的行顺序任意打乱，等价于左乘一个**置换矩阵** $P \in \{0,1\}^{T\times T}$（每行每列恰有一个 1，满足正交性质 $P^\top P = P P^\top = I$）。
+
+看无因果掩码、无位置编码的自注意力作用在打乱后的序列 $PX$ 上会发生什么：
+
+$$Q' = P X W_Q = P Q, \qquad K' = P K, \qquad V' = P V$$
+
+$$\operatorname{Attn}(P X) = \operatorname{softmax}\!\left(\frac{(PQ)(PK)^\top}{\sqrt{d_k}}\right)(PV) = \operatorname{softmax}\!\left(P \frac{QK^\top}{\sqrt{d_k}} P^\top\right) P V$$
+
+因为 `softmax` 按行独立运算且列求和与排列顺序无关，置换矩阵可以直接提出来：$\operatorname{softmax}(P S P^\top) = P \operatorname{softmax}(S) P^\top$！再结合 $P^\top P = I$：
+
+$$\operatorname{Attn}(P X) = P \operatorname{softmax}\!\left(\frac{QK^\top}{\sqrt{d_k}}\right) \underbrace{P^\top P}_{I} V = \mathbf{P \operatorname{Attn}(X)}$$
+
+这就是**置换等变性（Permutation Equivariance）**：把 `"狗 咬 人"` 打乱成 `"人 咬 狗"`，每个词看到的邻居集合一模一样，输出只是跟着同样重排！（哪怕加上 Causal Mask 区分了先后，网络依然分不清一个词是在“前 1 步”还是“前 50 步”出现。）
+
+因此必须在入口显式注入位置信息：
+- **今天（Day 3 最小闭环）**：先用最干净透明的**可学习绝对位置嵌入** $x_0 = E[\text{ids}] + P[0 \dots T-1]$（GPT-2 路线），3 行代码就能把整条闭环跑通；
+- **下周（W2 现代 Decoder 升级）**：我们再亲手把绝对位置嵌入换成 **RoPE**（直接旋转每层的 $Q, K$ 使内积只依赖相对距离 $q-k$），并同步把 LayerNorm → **RMSNorm**、GELU FFN → **SwiGLU**。
+
+---
+
+**衔接到第三讲**：现在你已经把最小 Decoder 的每一行公式都推透了。下一讲我们把视野拉到科研最前沿——**完整推导 Optimal Transport（最优传输）粒子流、线性注意力 = 一步梯度下降 → Gated DeltaNet → TTT/Titans**，把现代所有竞争架构的数学公式放上同一张桌面拆干净！

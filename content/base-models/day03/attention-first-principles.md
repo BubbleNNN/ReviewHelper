@@ -1,142 +1,143 @@
 ---
-title: 第三讲 · 升维看本质：从粒子输运（OT）、隐式梯度下降到五大竞争架构
-summary: 在熟悉基础机制后循序渐进升维：从零铺垫最优传输（OT）与球面粒子流、2 行代数推出前向=梯度下降、现代 Hopfield 与 Induction Heads，最后展开五大竞争架构的出发点与生死权衡。
-tags: Day 3, Pretrain, Optimal Transport, First Principles, Architectures
+title: 第三讲 · 第一性原理深挖：最优传输粒子流、隐式梯度下降与竞争架构推导
+summary: 绝不隔靴搔痒！完整用拉格朗日乘子推导出 Softmax = Sinkhorn 第 1 步与球面 Wasserstein 粒子流坍缩，再从线性注意力 = 一步梯度下降一路严格推出 Gated DeltaNet、TTT/Titans 与稀疏/扩散竞争架构。
+tags: Day 3, Pretrain, Optimal Transport, DeltaNet, First Principles
 order: 3
 ---
 
-前两讲我们已经把 Causal Self-Attention 和最小 Decoder 拆到能亲手写出来的程度。但如果你想真正做基础模型研究、看懂 2025–2026 的架构大战，只知道“怎么算”还远远不够——你得知道**这套公式在数学和物理上到底等价于什么，以及它的弱点催生了哪些竞争对手。**
-
-这一讲不甩干瘪黑话，我们从最直观的画面一步一步往上推，把 **四个第一性原理视角** 和 **五大竞争架构的出发点** 彻底讲透。
+前两讲我们把 Causal Self-Attention 和最小 Decoder 的每一块积木都推清楚了。这一讲不列浮于表面的“名词菜单”，而是把**最深刻的两条第一性原理主线**直接推到数学基岩——每一条都从最简优化问题出发、一行一行算出结果、配上几何图，最后顺理成章推出 2024–2026 年所有主流竞争架构的真实公式与出发点。
 
 ---
 
-## 一、视角 1：把 Token 当成空间里的小球 → 走进最优传输（Optimal Transport）与粒子流
+## 主线一：从最优传输（Optimal Transport）到球面粒子流
 
-*(这条线能把你正在学的 Diffusion / Flow Matching 和 Transformer 彻底打通到同一个几何世界！)*
+*(这条线把你正在学的 Diffusion / Flow Matching 与 Transformer 统一在同一个几何宇宙里。)*
 
-### 第 1 步：先建一个零门槛的物理画面
-忘掉“矩阵乘法”，换一副眼镜看前向传播：
-- 一个 token 的隐状态向量 $x_t \in \mathbb{R}^d$，就是 $d$ 维空间里的**一个点（一颗小球）**；
-- 一条长度为 $T$ 的句子，就是漂浮在高维空间里的 **$T$ 颗小球**；
-- 每一层的残差更新干了什么？看第二讲的公式：
+### 1. 先精确定义：什么是熵正则最优传输（Entropic OT）？
 
-$$x_t^{(\ell+1)} = x_t^{(\ell)} + \sum_{j=1}^{T} A_{t,j} \, v_j$$
+给定两堆各有 $T$ 份质量的离散沙堆（概率分布 $\mu = \frac{1}{T}\mathbf{1}$ 和 $\nu = \frac{1}{T}\mathbf{1}$），把第 $i$ 处的沙子搬到第 $j$ 处的单位运费记为 $C_{ij}$。我们要找一个非负的搬运方案（传输矩阵）$P \in \mathbb{R}_+^{T \times T}$，使**总运费最小**，同时加上一项**熵正则**（系数 $\varepsilon > 0$，让搬运方案平滑可微）：
 
-翻译成物理动作就是：**第 $t$ 颗小球，朝着其他小球位置的加权平均方向，往前挪动了一小步！**
-当你堆了 $L$ 层 Transformer（$\ell = 0, 1, \dots, L$），把层号 $\ell$ 看成离散的时间步，整个网络的前向传播就像在放一段物理动画——**看 $T$ 颗相互作用的小球在空间里一步步流动、靠拢、重新排布！**
+$$\min_{P \in \mathbb{R}_+^{T \times T}} \sum_{i,j=1}^{T} P_{ij} C_{ij} + \varepsilon \sum_{i,j=1}^{T} P_{ij}(\log P_{ij} - 1)$$
 
-### 第 2 步：什么是 Optimal Transport（最优传输）？它和 Flow Matching 有什么关系？
-先用一句大白话说清 **最优传输（OT）**：
-> 想象左边有一堆沙子（概率分布 $\mu$），右边有一个目标形状的坑（概率分布 $\nu$）。你想把左边的沙子全部搬进右边的坑里，并且要求**“搬运质量 × 搬运距离”的总运费最低**。
+受限于两条守恒约束（左边的沙子全搬完、右边的坑位全填满，即 $P$ 缩放后为**双随机矩阵 Doubly Stochastic Matrix**）：
 
-这个“最省钱的搬运账本”叫**传输计划（Transport Plan）**，写成矩阵 $P$（$P_{i,j}$ 表示从左边第 $i$ 处搬多少沙子到右边第 $j$ 处），它必须同时满足两个自然约束：
-- **每一行加起来等于 1**（左边的每份沙子都要搬出去）；
-- **每一列加起来等于 1**（右边的每个坑位都要正好被填满）。
+$$\sum_{j=1}^{T} P_{ij} = 1 \quad (\forall i,\ \text{行和}=1), \qquad \sum_{i=1}^{T} P_{ij} = 1 \quad (\forall j,\ \text{列和}=1)$$
 
-这种“行和为 1、列和也为 1”的非负矩阵，在数学上叫**双随机矩阵（Doubly Stochastic Matrix）**。
-- **Flow Matching 在哪用 OT？** 它是在**整个数据集的样本分布空间**里做动态最优传输：左边是纯高斯噪声沙堆 $\rho_0$，右边是真实图片/视频分布 $\rho_1$，Flow Matching 学一个速度场 $v_\theta(x, t)$，让每粒噪声沙子沿着最省力的**直线测地线**一路流向真实样本。
+### 2. 四行拉格朗日乘子推导：亲眼看见 Softmax 恰好是 Sinkhorn 第 1 步！
 
-### 第 3 步：惊人的统一——Self-Attention 居然是 OT 的“半成品”！
-现在回头看我们刚才那张 Attention 权重矩阵 $A = \operatorname{softmax}(QK^\top / \sqrt{d_k})$！
-把一条句子里的 $T$ 颗 token 小球看成一堆离散的沙子（数学上叫经验概率测度 $\mu = \frac{1}{T}\sum_{t=1}^T \delta_{x_t}$）。观察矩阵 $A$ 的行列求和：
-- **行和**：因为我们对每一行做了 softmax，**每一行加起来严格等于 1**（每颗球都从别人那里吸收了总计 1 份信息）；
-- **列和**：**完全没有约束！** 有的 token（比如永远在 0 号位的 `BOS`）可能被后面 1000 个词同时疯狂关注，它的列和高达几百；而普通词的列和几乎是 0！
+给行约束配拉格朗日乘子 $\alpha_i$、给列约束配乘子 $\beta_j$，写出拉格朗日函数：
 
-怎么在数学上快速求出带熵正则的最优传输计划（双随机矩阵）？最经典的算法叫 **Sinkhorn 算法**：把矩阵 $e^{S/\tau}$ 拿来，**先按行归一化 → 再按列归一化 → 再按行归一化 → 再按列归一化……** 反复迭代直到行和、列和全变成 1。
+$$\mathcal{J}(P, \alpha, \beta) = \sum_{i,j} P_{ij} C_{ij} + \varepsilon \sum_{i,j} P_{ij}(\log P_{ij} - 1) - \sum_i \alpha_i \Big(\sum_j P_{ij} - 1\Big) - \sum_j \beta_j \Big(\sum_i P_{ij} - 1\Big)$$
 
-[Sander, Ablin, Blondel & Peyré（*Sinkformers*, ICML 2022, arXiv:2110.11773）](https://arxiv.org/abs/2110.11773) 一针见血地指出：
-- **标准 Self-Attention 的 Softmax，数学上恰好就是 Sinkhorn 最优传输迭代只跑了“第 1 步（只做了一次行归一化）”！**
-- 如果把 Sinkhorn 迭代跑完整，把 Attention 矩阵变成真正的**双随机矩阵（Sinkformer）**，Attention 层的粒子演化就严格等价于 **Wasserstein 概率测度空间上的梯度流（Wasserstein Gradient Flow）**！
+对每个元素 $P_{ij}$ 求偏导并令其等于 $0$：
 
-### 第 4 步：这个视角直接帮你看穿两个困扰工程师多年的怪现象！
-沿着这条几何路线，MIT 团队 [Geshkovski, Letrouit, Polyanskiy & Rigollet（*A Mathematical Perspective on Transformers*, arXiv:2312.10794）](https://arxiv.org/abs/2312.10794) 把带 LayerNorm 的 Transformer（LayerNorm 把向量归一化，相当于把所有小球约束在一个高维**单位球面 $\mathbb{S}^{d-1}$** 上）严格写成球面相互作用粒子系统，证明了两个极其深刻的结果：
+$$\frac{\partial \mathcal{J}}{\partial P_{ij}} = C_{ij} + \varepsilon \log P_{ij} - \alpha_i - \beta_j = 0 \implies P_{ij}^* = \underbrace{e^{\alpha_i / \varepsilon}}_{u_i} \cdot \underbrace{e^{-C_{ij} / \varepsilon}}_{K_{ij}} \cdot \underbrace{e^{\beta_j / \varepsilon}}_{v_j}$$
 
-1. **为什么纯堆 Self-Attention 会崩，必须交替插 FFN？**
-   球面上的粒子在自注意力内积吸引下，会先经历一段漫长的**亚稳态聚类（Metastable Clustering）**——语义相关的词先聚成几个清晰的簇（这就是模型提取概念的黄金阶段！）。但如果只靠自注意力继续无限叠层，所有小球最终会**全部吸引合并成同一个点**——所有 token 变得一模一样，表征彻底失去区分度（这就是著名的 **Rank Collapse / Over-smoothing 坍缩现象**）！所以必须靠每一层的 **FFN 非线性变换**把聚在一起的粒子重新打散推开，靠 $W_V$ 矩阵的非对称特征值维持丰富动力学。
-2. **为什么会出现 Attention Sink？**
-   在单边归一化的粒子流里，因为没有列和约束，位于 0 号位且所有人都能看见的 `BOS` 很容易演化成一个“引力奇点（Leader Particle）”，把全序列多余的输运权重全吸到自己身上（而今天推荐精读的 **NeurIPS 2025 Best Paper · Qwen Gated Attention** 正是正面破解这一现象的前沿工作！）。
+现在取单位球面上的欧氏距离平方当运费：$C_{ij} = \frac{1}{2}\|q_i - k_j\|^2 = \text{const} - q_i^\top k_j$，并令熵正则温度 $\varepsilon = \sqrt{d_k}$。代入 $K_{ij}$ 立刻得到：
 
----
+$$K_{ij} \propto \exp\!\left(\frac{q_i^\top k_j}{\sqrt{d_k}}\right)$$
 
-## 二、视角 2：两行代数亲眼看见——“前向传播 = 隐式梯度下降”
-
-你常听说大佬讲“Transformer 前向传播本质上是在做梯度下降（In-Context Learning = Meta-Optimization）”，听起来很玄？其实**两行中学生代数就能亲眼看穿**！
-
-### 第 1 步：先假装我们在推理时“现场训一个微型线性模型”
-假设你读到第 $t$ 个词之前，已经见过了 $t$ 对历史键值对 $(k_1, v_1), (k_2, v_2), \dots, (k_t, v_t)$。现在你想在测试时**现场学一个线性映射矩阵 $S$**，让它输入钥匙 $k_j$ 就能输出对应的干货 $v_j$：
-
-$$\hat{v}_j = S \, k_j$$
-
-用最简单的负内积匹配损失 $\mathcal{L}(S) = -\sum_{j=1}^{t} v_j^\top (S k_j)$，对矩阵 $S$ 求个梯度：
-
-$$\nabla_S \mathcal{L} = -\sum_{j=1}^{t} v_j k_j^\top$$
-
-从全零初始矩阵 $S_0 = 0$ 出发，走**一步梯度下降**（步长 $\eta = 1$）：
-
-$$S_t = S_0 - \eta \nabla_S \mathcal{L} = \sum_{j=1}^{t} v_j k_j^\top \qquad \Longleftrightarrow \qquad S_t = S_{t-1} + v_t k_t^\top$$
-
-现在拿这个刚刚“现场训好”的小模型 $S_t$，来预测新来的查询 $q_t$：
-
-$$y_t = S_t \, q_t = \left(\sum_{j=1}^{t} v_j k_j^\top\right) q_t = \sum_{j=1}^{t} (k_j^\top q_t)\, v_j$$
-
-**停下来看最后一项！** 把 `softmax` 拿掉之后的**线性注意力（Linear Attention）**，一模一样就是 $\sum_{j=1}^t (k_j^\top q_t) v_j$！
-
-### 第 2 步：把它升级回 Softmax Attention——瞬间打通三条大模型路线！
-这个推导简直像打开了上帝视角，一下子把三类看似毫无关系的架构串成了一条直线：
-
-1. **线性注意力 / SSM（如 Mamba / Gated DeltaNet）**：把历史压缩进一个**固定大小的线性权重矩阵 $S_t$**，每读一个新 token 就做一步在线梯度更新（DeltaNet 更是把上面简陋的负内积损失换成了更准的**均方误差 $\frac{1}{2}\|S k_t - v_t\|^2$**，推出来的更新律正好就是经典的 **Delta Rule**！）。
-2. **标准 Softmax Attention**：干脆**不把历史压缩进有限矩阵 $S_t$**，而是把所有历史样本 $(k_j, v_j)$ 原封不动存成一份**非参数记忆数据库**，新查询 $q_t$ 来了直接用指数核 $e^{q_t^\top k_j / \sqrt{d_k}}$ 做**非参数核回归（Nadaraya-Watson Kernel Smoother）**。
-3. **测试时训练（TTT / Google Titans）**：既然线性模型 $S_t$ 表达力有限、存太多样本又太贵，那为什么不**把隐状态 $S_t$ 直接升级成一个小型非线性 MLP**，在前向读入句子时现场跑一步梯度下降来更新这个小 MLP 的权重？
+**停下来看这一步奇迹**——求解未知缩放向量 $u, v$ 的标准算法就是 **Sinkhorn 迭代**（交替满足行和=1、列和=1）：
+1. **初始全设 $v^{(0)} = \mathbf{1}$**；
+2. **第 1 步（只做行归一化）**：解 $\sum_j u_i^{(1)} K_{ij} = 1 \implies u_i^{(1)} = \frac{1}{\sum_r K_{ir}}$，此时矩阵变成：
+   $$P_{ij}^{(1)} = \frac{\exp(q_i^\top k_j / \sqrt{d_k})}{\sum_{r=1}^{T} \exp(q_i^\top k_r / \sqrt{d_k})} = \mathbf{\operatorname{Softmax}\!\left(\frac{Q K^\top}{\sqrt{d_k}}\right)_{ij}}$$
+3. **第 2, 3, … 步（交替列归一化、行归一化）**：$v^{(k)} \leftarrow \mathbf{1} / (K^\top u^{(k)})$，$u^{(k+1)} \leftarrow \mathbf{1} / (K v^{(k)})$，收敛到精确的双随机最优传输矩阵！
 
 > [!KEY]
-> **一句话记住这个大一统视角**：
-> **序列建模的本质，就是在决定“把历史上下文记在什么样的记忆容器里”**——全存下来不压缩（Softmax Attention）、压进线性矩阵（SSM / DeltaNet）、还是边读边训一个小神经网络（TTT / Titans）！
+> **这就是 [Sander 等人（*Sinkformers*, ICML 2022, arXiv:2110.11773）](https://arxiv.org/abs/2110.11773) 揭开的数学真相**：
+> **标准 Self-Attention 的 Softmax，在数学上就是熵正则最优传输（Sinkhorn 算法）只跑了“半步（仅行归一化）”的结果！**
+
+<div class="diagram"><svg viewBox="0 0 680 205" width="680" height="205" xmlns="http://www.w3.org/2000/svg"><text x="165" y="20" text-anchor="middle" class="d-text" font-weight="600">标准 Softmax（Sinkhorn 仅做行归一化）</text><text x="165" y="36" text-anchor="middle" class="d-muted">行和=1，但列和失控 → BOS 吸走全句权重（Attention Sink）</text><rect x="35" y="48" width="46" height="32" class="d-rl"/><text x="58" y="68" text-anchor="middle" class="d-text" font-weight="700">1.00</text><rect x="83" y="48" width="46" height="32" class="d-box"/><text x="106" y="68" text-anchor="middle" class="d-muted">0.00</text><rect x="131" y="48" width="46" height="32" class="d-box"/><text x="154" y="68" text-anchor="middle" class="d-muted">0.00</text><rect x="179" y="48" width="46" height="32" class="d-box"/><text x="202" y="68" text-anchor="middle" class="d-muted">0.00</text><text x="242" y="68" class="d-muted">=1</text><rect x="35" y="82" width="46" height="32" class="d-rl"/><text x="58" y="102" text-anchor="middle" class="d-text" font-weight="700">0.75</text><rect x="83" y="82" width="46" height="32" class="d-accent"/><text x="106" y="102" text-anchor="middle" class="d-text">0.25</text><rect x="131" y="82" width="46" height="32" class="d-box"/><text x="154" y="102" text-anchor="middle" class="d-muted">0.00</text><rect x="179" y="82" width="46" height="32" class="d-box"/><text x="202" y="102" text-anchor="middle" class="d-muted">0.00</text><text x="242" y="102" class="d-muted">=1</text><rect x="35" y="116" width="46" height="32" class="d-rl"/><text x="58" y="136" text-anchor="middle" class="d-text" font-weight="700">0.65</text><rect x="83" y="116" width="46" height="32" class="d-accent"/><text x="106" y="136" text-anchor="middle" class="d-text">0.15</text><rect x="131" y="116" width="46" height="32" class="d-accent"/><text x="154" y="136" text-anchor="middle" class="d-text">0.20</text><rect x="179" y="116" width="46" height="32" class="d-box"/><text x="202" y="136" text-anchor="middle" class="d-muted">0.00</text><text x="242" y="136" class="d-muted">=1</text><rect x="35" y="150" width="46" height="32" class="d-rl"/><text x="58" y="170" text-anchor="middle" class="d-text" font-weight="700">0.60</text><rect x="83" y="150" width="46" height="32" class="d-accent"/><text x="106" y="170" text-anchor="middle" class="d-text">0.10</text><rect x="131" y="150" width="46" height="32" class="d-accent"/><text x="154" y="170" text-anchor="middle" class="d-text">0.10</text><rect x="179" y="150" width="46" height="32" class="d-accent"/><text x="202" y="170" text-anchor="middle" class="d-text">0.20</text><text x="242" y="170" class="d-muted">=1</text><text x="58" y="198" text-anchor="middle" class="d-text" font-weight="700">列和 3.0!</text><text x="106" y="198" text-anchor="middle" class="d-muted">0.50</text><text x="154" y="198" text-anchor="middle" class="d-muted">0.30</text><text x="202" y="198" text-anchor="middle" class="d-muted">0.20</text><line x1="330" y1="16" x2="330" y2="196" stroke="var(--line)" stroke-dasharray="4 4"/><text x="505" y="20" text-anchor="middle" class="d-text" font-weight="600">Sinkhorn OT（完整交替行列归一化）</text><text x="505" y="36" text-anchor="middle" class="d-muted">行和=1 且 列和=1（双随机矩阵：精确熵正则 OT 计划）</text><rect x="380" y="48" width="46" height="32" class="d-infra"/><text x="403" y="68" text-anchor="middle" class="d-text">0.42</text><rect x="428" y="48" width="46" height="32" class="d-infra"/><text x="451" y="68" text-anchor="middle" class="d-text">0.28</text><rect x="476" y="48" width="46" height="32" class="d-infra"/><text x="499" y="68" text-anchor="middle" class="d-text">0.18</text><rect x="524" y="48" width="46" height="32" class="d-infra"/><text x="547" y="68" text-anchor="middle" class="d-text">0.12</text><text x="588" y="68" class="d-muted">=1</text><rect x="380" y="82" width="46" height="32" class="d-infra"/><text x="403" y="102" text-anchor="middle" class="d-text">0.28</text><rect x="428" y="82" width="46" height="32" class="d-infra"/><text x="451" y="102" text-anchor="middle" class="d-text">0.34</text><rect x="476" y="82" width="46" height="32" class="d-infra"/><text x="499" y="102" text-anchor="middle" class="d-text">0.22</text><rect x="524" y="82" width="46" height="32" class="d-infra"/><text x="547" y="102" text-anchor="middle" class="d-text">0.16</text><text x="588" y="102" class="d-muted">=1</text><rect x="380" y="116" width="46" height="32" class="d-infra"/><text x="403" y="136" text-anchor="middle" class="d-text">0.18</text><rect x="428" y="116" width="46" height="32" class="d-infra"/><text x="451" y="136" text-anchor="middle" class="d-text">0.22</text><rect x="476" y="116" width="46" height="32" class="d-infra"/><text x="499" y="136" text-anchor="middle" class="d-text">0.35</text><rect x="524" y="116" width="46" height="32" class="d-infra"/><text x="547" y="136" text-anchor="middle" class="d-text">0.25</text><text x="588" y="136" class="d-muted">=1</text><rect x="380" y="150" width="46" height="32" class="d-infra"/><text x="403" y="170" text-anchor="middle" class="d-text">0.12</text><rect x="428" y="150" width="46" height="32" class="d-infra"/><text x="451" y="170" text-anchor="middle" class="d-text">0.16</text><rect x="476" y="150" width="46" height="32" class="d-infra"/><text x="499" y="170" text-anchor="middle" class="d-text">0.25</text><rect x="524" y="150" width="46" height="32" class="d-infra"/><text x="547" y="170" text-anchor="middle" class="d-text">0.47</text><text x="588" y="170" class="d-muted">=1</text><text x="403" y="198" text-anchor="middle" class="d-text">=1.0</text><text x="451" y="198" text-anchor="middle" class="d-text">=1.0</text><text x="499" y="198" text-anchor="middle" class="d-text">=1.0</text><text x="547" y="198" text-anchor="middle" class="d-text">=1.0</text></svg></div>
+
+### 3. 再进一步：球面粒子动力学与 Rank Collapse 的严格证明思路
+
+MIT 团队 [Geshkovski, Letrouit, Polyanskiy & Rigollet（*A Mathematical Perspective on Transformers*, arXiv:2312.10794）](https://arxiv.org/abs/2312.10794) 把带 LayerNorm 的残差块连续化（层号 $\ell \to$ 连续时间 $t$，LayerNorm 相当于把向量投影到单位球面 $\mathbb{S}^{d-1}$ 上），得到每颗 token 粒子 $x_i(t) \in \mathbb{S}^{d-1}$ 的微分方程：
+
+$$\dot{x}_i(t) = \mathbf{P}_{x_i^\perp}\!\left( \frac{1}{Z_i(t)} \sum_{j=1}^{T} e^{\beta \langle x_i(t), x_j(t) \rangle}\, V x_j(t) \right), \qquad \mathbf{P}_{x^\perp}(y) = y - \langle y, x\rangle x$$
+
+**看最纯净的吸引情形（$V = I$）**：定义一个衡量所有粒子互相靠近程度的交互能量 $E_\beta(x) = \frac{1}{2\beta}\sum_{i,j} e^{\beta \langle x_i, x_j \rangle}$。直接求梯度：
+
+$$\nabla_{x_i}^{\mathbb{S}^{d-1}} E_\beta = \mathbf{P}_{x_i^\perp}\!\left(\sum_{j=1}^{T} e^{\beta \langle x_i, x_j \rangle} x_j\right) = Z_i(t) \cdot \dot{x}_i(t)$$
+
+因为 $Z_i(t) > 0$，立刻得到**能量单调递增**：
+
+$$\frac{d}{dt} E_\beta(x(t)) = \sum_{i=1}^{T} \left\langle \nabla_{x_i}^{\mathbb{S}^{d-1}} E_\beta,\ \dot{x}_i(t) \right\rangle = \sum_{i=1}^{T} Z_i(t)\,\|\dot{x}_i(t)\|^2 \ge 0$$
+
+<div class="diagram"><svg viewBox="0 0 680 185" width="680" height="185" xmlns="http://www.w3.org/2000/svg"><defs><marker id="ar4" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,1 L9,5 L0,9 z" class="d-arrow"/></marker></defs><circle cx="110" cy="95" r="56" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="72" cy="54" r="5" fill="var(--accent)"/><circle cx="148" cy="54" r="5" fill="var(--rl)"/><circle cx="56" cy="108" r="5" fill="var(--accent)"/><circle cx="164" cy="108" r="5" fill="var(--rl)"/><circle cx="96" cy="149" r="5" fill="var(--infra)"/><circle cx="128" cy="148" r="5" fill="var(--infra)"/><text x="110" y="174" text-anchor="middle" class="d-text">l = 0：初始分散在球面</text><path d="M180,95 L230,95" class="d-line" marker-end="url(#ar4)"/><circle cx="310" cy="95" r="56" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="268" cy="64" r="5" fill="var(--accent)"/><circle cx="262" cy="72" r="5" fill="var(--accent)"/><circle cx="354" cy="64" r="5" fill="var(--rl)"/><circle cx="360" cy="72" r="5" fill="var(--rl)"/><circle cx="306" cy="151" r="5" fill="var(--infra)"/><circle cx="314" cy="151" r="5" fill="var(--infra)"/><text x="310" y="174" text-anchor="middle" class="d-text">中层：亚稳态聚类（黄金区！）</text><path d="M380,95 L430,95" class="d-line" marker-end="url(#ar4)"/><circle cx="510" cy="95" r="56" fill="none" stroke="var(--line)" stroke-width="1.5" stroke-dasharray="3 3"/><circle cx="510" cy="39" r="8" fill="var(--bad)"/><text x="510" y="99" text-anchor="middle" class="d-muted">所有粒子合并为 1 点</text><text x="510" y="174" text-anchor="middle" class="d-text">l → ∞：Rank Collapse 坍缩</text><text x="340" y="16" text-anchor="middle" class="d-muted">Flow Matching 在“样本分布空间”做 OT 输运 ｜ Transformer 在“单句 token 测度空间”做粒子流输运</text></svg></div>
+
+**现在三条此前零散的经验规律，全被这一条能量不等式串成因果铁律**：
+1. **为什么纯堆 Self-Attention 一定会废？** 因为 $E_\beta$ 单调递增，全局极大值就是所有粒子缩成同一点（矩阵秩塌缩到 1，**Rank Collapse**）。必须靠每一层的 **FFN** 把聚成团的粒子重新推开、靠非对称 $W_V$ 打破纯吸引！
+2. **为什么 Transformer 特别吃“刚刚好的深度”？** 真正有用的表征出现在中间漫长的**亚稳态聚类阶段**（同类语义粒子抱团、不同类保持分离）。
+3. **为什么因果掩码下 `BOS` 会变成 Attention Sink？** 如上图左半所示，单边行归一化缺乏列约束，位于 0 号位且人人可见的 `BOS` 天然变成吸走多余输运质量的引力奇点——这正是今天精读的 **NeurIPS 2025 Best Paper（Qwen Gated Attention）** 用 query-dependent 门控打破的核心痛点！
 
 ---
 
-## 三、再补两块同样经典的机理拼图
+## 主线二：从“线性注意力 = 一步梯度下降”严格推出三大竞争架构
 
-### 视角 3：现代连续 Hopfield 联想记忆网络
-[Ramsauer 等人（*Hopfield Networks is All You Need*, ICLR 2021, arXiv:2008.02217）](https://arxiv.org/abs/2008.02217) 证明：一次 Softmax Attention 更新，数学上严格等价于**现代连续 Hopfield 联想记忆网络的一步能量最小化检索**。
-- 你可以把它想象成大脑回忆：你手里有一个残缺的线索（Query），脑海里存着无数完整记忆（Keys/Values）。
-- 缩放系数 $\beta = 1/\sqrt{d_k}$ 就是物理里的**逆温度**：$\beta$ 大（低温）时，检索极其尖锐，直接把最匹配的那一条记忆完整捞出来（精确回忆）；$\beta$ 小（高温）时，检索平滑发散，会把多条相关记忆融合成一个抽象概念（类比与泛化）。
+现在换第二副眼镜——**记忆容器与在线优化视角**。这一段我们用最硬核的代数，一口气把 **Softmax Attention → Linear Attention → Gated DeltaNet → TTT / Titans** 的演进公式全部手推出来！
 
-### 视角 4：Anthropic Circuits——动态路由、QK/OV 分离与 Induction Heads
-如果说 MLP 的权重矩阵训练完就**写死了**（不管来什么句子，通道间怎么连都固定不变），那 Self-Attention 最大的绝活就是**输入条件化的动态路由**——每来一句新话，网络现场按输入内容织出一张新的信息连线图。
+### 1. 为什么 Softmax Attention 推理慢？结合律被 Softmax 卡死了！
 
-[Anthropic《A Mathematical Framework for Transformer Circuits》（2021）](https://transformer-circuits.pub/2021/framework/index.html) 和 [《In-context Learning and Induction Heads》（Olsson et al., 2022）](https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html) 用具体电路展示了两层因果注意力如何联手完成通用复制（拿一句 `"哈利 波特 ... 哈利 -> [?]"` 来看）：
-- **第 1 层（前词搬运头）**：在读到 `"波特"` 时，把紧挨在它前面的词 `"哈利"` 的特征搬过来，相当于给 `"波特"` 贴上一张隐形标签：“*我前面紧跟着是哈利*”；
-- **第 2 层（归纳头 Induction Head）**：当后面再次出现 `"哈利"` 时，它的 **QK 电路（决定看哪）** 拿 `"哈利"` 去全历史搜索“谁身上贴着 *我前面是哈利* 的标签”，一击命中 `"波特"`；接着它的 **OV 电路（决定搬什么）** 直接把 `"波特"` 抄到输出 logits 里！
+对比一下矩阵乘法的**结合顺序**：
+- **Softmax Attention**：$O = \operatorname{softmax}(Q K^\top / \sqrt{d_k}) V$。因为 `softmax` 非线性夹在 $QK^\top$ 外面，**你被迫先算出巨大的 $T \times T$ 矩阵**（算力 $O(T^2 d)$，推理必须存下越来越长的全部历史 KV Cache，显存 $O(T d)$）。
+- **去掉 Softmax（线性注意力）**：用核特征映射 $\phi(\cdot)$ 代替 Softmax，$o_t = \sum_{j=1}^{t} (\phi(q_t)^\top \phi(k_j)) v_j$。利用乘法结合律，把求和挪到后面：
+  $$o_t = \underbrace{\left(\sum_{j=1}^{t} v_j \phi(k_j)^\top\right)}_{S_t \in \mathbb{R}^{d_v \times d_k}} \phi(q_t) = S_t \, \phi(q_t), \qquad \mathbf{S_t = S_{t-1} + v_t \phi(k_t)^\top}$$
+  **奇迹发生**：推理时再也不用存长度 $T$ 的 KV Cache！只需要维护一张**固定大小的矩阵 $S_t \in \mathbb{R}^{d_v \times d_k}$**，显存降到 **$O(1)$**，整句复杂度降到 **$O(T d^2)$**！
 
-这就是 `[A][B] ... [A] → [B]` 的上下文学习底层电路——不需要背过 `"哈利波特"`，哪怕换成随机乱码，两层以上的 Transformer 照样能瞬间学会照抄！
+<div class="diagram"><svg viewBox="0 0 680 175" width="680" height="175" xmlns="http://www.w3.org/2000/svg"><text x="165" y="20" text-anchor="middle" class="d-text" font-weight="600">Softmax Attention：非参数全存数据库</text><rect x="28" y="38" width="44" height="58" rx="5" class="d-accent"/><text x="50" y="71" text-anchor="middle" class="d-muted">k₁,v₁</text><rect x="78" y="38" width="44" height="58" rx="5" class="d-accent"/><text x="100" y="71" text-anchor="middle" class="d-muted">k₂,v₂</text><rect x="128" y="38" width="44" height="58" rx="5" class="d-accent"/><text x="150" y="71" text-anchor="middle" class="d-muted">k₃,v₃</text><text x="192" y="71" text-anchor="middle" class="d-text">…</text><rect x="212" y="38" width="44" height="58" rx="5" class="d-accent"/><text x="234" y="71" text-anchor="middle" class="d-muted">k_t,v_t</text><rect x="262" y="38" width="44" height="58" rx="5" class="d-box" stroke-dasharray="3 3"/><text x="284" y="71" text-anchor="middle" class="d-muted">+新词</text><text x="165" y="122" text-anchor="middle" class="d-text">KV Cache 随长度 T 线性膨胀 O(T)</text><text x="165" y="142" text-anchor="middle" class="d-muted">优点：精确无损检索（大海捞针无敌）</text><text x="165" y="158" text-anchor="middle" class="d-muted">缺点：长文显存与带宽直接爆炸</text><line x1="340" y1="16" x2="340" y2="164" stroke="var(--line)" stroke-dasharray="4 4"/><text x="512" y="20" text-anchor="middle" class="d-text" font-weight="600">线性注意力 / SSM / DeltaNet：固定压缩状态</text><rect x="448" y="36" width="128" height="64" rx="8" class="d-infra"/><text x="512" y="62" text-anchor="middle" class="d-text" font-weight="600">状态矩阵 S_t</text><text x="512" y="81" text-anchor="middle" class="d-muted">固定大小 [d_v, d_k]</text><text x="512" y="122" text-anchor="middle" class="d-text">推理显存恒定 O(1)，复杂度 O(T)</text><text x="512" y="142" text-anchor="middle" class="d-muted">优点：百万上下文推理飞快、不爆显存</text><text x="512" y="158" text-anchor="middle" class="d-muted">缺点：存满后旧记忆被覆写（受限容量）</text></svg></div>
+
+### 2. 亲手推出来：为什么 $S_t = S_{t-1} + v_t k_t^\top$ 等价于在线梯度下降，又为什么会崩？
+
+把状态矩阵 $S$ 看成一个线性记忆模型 $\hat{v} = S k$。当第 $t$ 个键值对 $(k_t, v_t)$ 到来时，假设我们用极简的负内积损失 $\ell_{\text{dot}}(S) = -v_t^\top (S k_t)$ 做一步梯度下降（学习率 1）：
+
+$$\nabla_S \ell_{\text{dot}} = -v_t k_t^\top \implies S_t = S_{t-1} - \nabla_S \ell_{\text{dot}} = S_{t-1} + v_t k_t^\top$$
+
+**立刻做一次体检：把 $(k_t, v_t)$ 写进去之后，马上拿 $k_t$ 再查一遍，结果对不对？**
+
+$$S_t k_t = (S_{t-1} + v_t k_t^\top) k_t = \underbrace{S_{t-1} k_t}_{\text{历史旧记忆的串扰噪声！}} + \|k_t\|^2 v_t$$
+
+**抓到死穴了！** 只有当所有历史钥匙 $k_1, \dots, k_t$ **两两严格正交**时，旧记忆串扰项 $S_{t-1} k_t$ 才等于 0。但 $d_k$ 维空间里最多只能放 $d_k$ 个正交向量——一旦序列长度 $T > d_k$（比如 $d_k=64, T=4096$），线性叠加就会疯狂互相串扰，记忆彻底糊成浆糊！
+
+### 3. 一行换掉损失函数 → 直接推导出 2025 最火的 Gated DeltaNet！
+
+怎么解决写入新记忆时被旧记忆 $S_{t-1} k_t$ 干扰？**把上面粗暴的内积损失，换成标准的均方误差（MSE）损失**，要求更新后的模型对 $k_t$ 真的预测出 $v_t$：
+
+$$\ell_{\text{MSE}}(S) = \frac{1}{2}\|S k_t - v_t\|_2^2$$
+
+对矩阵 $S$ 求梯度，走一步学习率为 $\beta_t$ 的在线梯度下降：
+
+$$\nabla_S \ell_{\text{MSE}} = (S_{t-1} k_t - v_t) k_t^\top$$
+
+$$S_t = S_{t-1} - \beta_t (S_{t-1} k_t - v_t) k_t^\top = \mathbf{S_{t-1}\big(I - \beta_t k_t k_t^\top\big) + \beta_t v_t k_t^\top}$$
+
+**看懂这一项的物理美感**：$(I - \beta_t k_t k_t^\top)$ 是在写入新值 $v_t$ 之前，**先沿着 $k_t$ 方向把 $S_{t-1}$ 里原有的旧值精准擦除（Householder 反射/投影擦除）**！这就是 **DeltaNet**（Delta Rule）！
+
+再给历史状态补上一个由当前输入决定的全局衰减门 $\alpha_t \in (0, 1)$（像 Mamba-2 那样一键清空不再需要的旧上下文），就严格得到了 2025 年横扫前沿混合架构（**Qwen3.5 / Kimi Linear / Olmo Hybrid**）的 **Gated DeltaNet** 核心公式：
+
+$$S_t = \alpha_t S_{t-1}\big(I - \beta_t k_t k_t^\top\big) + \beta_t v_t k_t^\top$$
+
+### 4. 再往前推一步：如果连线性矩阵 $S_t$ 都不够用？→ TTT 与 Google Titans！
+
+既然 $S_t$ 只是在做在线梯度下降的线性模型 $f_S(k) = S k$，那为什么不干脆**把隐状态本身换成一台小型两层非线性 MLP $f_W(k)$**？
+- **TTT（[Sun et al., arXiv:2407.04620](https://arxiv.org/abs/2407.04620)）**：前向读入每个 token 时，对小 MLP 的参数 $W$ 现场做一步自监督梯度下降 $W_t = W_{t-1} - \eta \nabla_W \ell(f_{W_{t-1}}(k_t), v_t)$；
+- **Google Titans（[Behrouz et al., arXiv:2501.00663](https://arxiv.org/abs/2501.00663)）**：更进一步，把在线梯度更新加上**动量（Momentum）与遗忘门**——梯度越大的 token 代表“越出乎意料（Surprise 越高）”，系统就越用力把它刻进神经长期记忆！
 
 ---
 
-## 四、谁在挑战 Softmax Causal Attention？五大竞争架构的出发点与生死权衡
+## 三、收束全景：2025–2026 五大竞争架构的出发点与工程选型
 
-现在你已经看穿了 Softmax Causal Attention 的全部底牌。它虽然强，却天生背着**四座沉重的大山**：
-1. **预填充算力墙**：$O(T^2 d)$，序列长 10 倍，注意力计算暴涨 100 倍；
-2. **显存与 IO 墙**：朴素实现要反复读写 $O(T^2)$ 的注意力矩阵；
-3. **推理 KV Cache 墙**：因为它是“非参数全存数据库”，每多生成 1 个字，历史 KV 缓存就涨一格，长文本推理直接爆显存带宽；
-4. **Softmax 结构软肋**：强制行和为 1 催生了 **Attention Sink**，且 `V -> O` 通路缺少非线性、存在低秩瓶颈。
+有了上面两条完整推导打底，现在看整个 2025–2026 序列架构大战就再也没有黑盒了——每条路线都是在做极清晰的数学取舍：
 
-2024–2026 年几乎所有前沿序列架构的出发点，都是在**挑其中一两座大山发起冲锋**。把这五大竞争门派放在同一张表里，以后你看任何新架构论文都能 10 秒定位：
+| 竞争路线 | 代表工作 | 专攻哪块死穴？ | 核心公式 / 机制特征 | 为什么还没“一统江湖”？（真实瓶颈） |
+|---|---|---|---|---|
+| **1. Hybrid（线性 Delta + 少量全注意力）** | **Gated DeltaNet**、Mamba-2、**Olmo Hybrid**、Qwen3.5 | 砍掉 75%–88% 的 KV Cache 与 $O(T^2)$ 算力 | 多数层用 $S_t = \alpha_t S_{t-1}(I-\beta_t k_t k_t^\top)+\beta_t v_t k_t^\top$，每隔 3–7 层插 1 层 Full Softmax Attention | 纯线性状态依然打不过精确检索（电话簿查号），必须靠少量全注意力层兜底；最优混排比例仍在探索 |
+| **2. 神经记忆（TTT / Titans）** | **TTT**、Google **Titans** | 嫌线性矩阵 $S_t$ 容量太小 | 把状态矩阵换成前向实时梯度更新的非线性 MLP $W_t$ | 硬件分块并行算子极复杂，超大规模（70B+）训练吞吐与工程生态尚不成熟 |
+| **3. 原生稀疏 & 低秩全注意力** | DeepSeek **MLA**、DeepSeek **NSA**（ACL 2025, [arXiv:2502.11089](https://arxiv.org/abs/2502.11089)）、Kimi **MoBA** | 不放弃非参数精确检索，专吃“95% 注意力接近 0 + 低秩”红利 | **MLA** 压通道潜向量+矩阵吸收；**NSA** 端到端原生训“粗压缩 + 细选块 + 滑窗”三路硬件对齐稀疏 | 路由选块与自定义 Triton/CUDA 内核工程门槛极高 |
+| **4. 门控 / 去噪 Softmax 改良** | Qwen **Gated Attention**（NeurIPS 2025 Best Paper, [arXiv:2505.06708](https://arxiv.org/abs/2505.06708)） | 专攻主线一揭露的 **Attention Sink** 与 `V → O` 线性低秩瓶颈 | 在 `SDPA` 输出后加极轻量 head-specific sigmoid 门控 $Y \odot \sigma(X W_\theta)$ | 不改变 $O(T^2)$ 复杂度本身，但性价比极高（可与其他路线正交叠加！） |
+| **5. 扩散语言模型（Diffusion LLM）** | MDLM、LLaDA、Mercury、Gemini Diffusion | 直接掀翻 Causal Mask 逐字生成的带宽墙 | 双向 Full Attention + 离散掩码并行去噪，一次吐出多 token | 同算力下语言建模似然（BPB）与严密长思维链（CoT）推理仍在追赶自回归模型 |
 
-| 竞争门派 | 2024–2026 代表作 | 它的出发点（专攻哪座大山？） | 它改了什么？ | 付出的新代价 / 生死瓶颈 | 2025–2026 工业实战怎么选？ |
-|---|---|---|---|---|---|
-| **1. SSM 与线性注意力** | Mamba-2、**Gated DeltaNet**、RWKV-7、**Olmo Hybrid**、Qwen3.5 | 专杀 **$O(T^2)$ 算力**与无限膨胀的 **$O(T)$ KV Cache** | 回到视角 2：把无限 KV 字典压缩成**固定大小的矩阵状态 $S_t$** + 门控遗忘 / Delta 覆写规则，实现 **$O(1)$ 推理显存** | **固定大小矩阵有信息论容量上限**：长文“大海捞针 / 电话簿精确查号（MQAR）”会被新写入覆写遗忘 | **纯 SSM 难打赢全任务，但 Hybrid 混排成主流！**（如 3:1 或 7:1 的 DeltaNet + Full Attention，既享线性速度又保精确检索） |
-| **2. 测试时训练 / 神经记忆** | **TTT**（[arXiv:2407.04620](https://arxiv.org/abs/2407.04620)）、Google **Titans**（[arXiv:2501.00663](https://arxiv.org/abs/2501.00663)） | 嫌门派 1 的线性矩阵状态 $S_t$ 记忆容量太弱 | 把隐状态直接升级成一个**小型非线性 MLP**，前向读入句子时用自监督惊喜度（surprise）实时做梯度下降更新权重 | 硬件并行内核编排复杂，超大规模（70B+）训练吞吐与工程生态仍在打磨 | 极具潜力的下一代范式：把序列建模彻底统一进 **Online Meta-Learning** |
-| **3. 原生稀疏 & 低秩注意力** | DeepSeek **MLA**、DeepSeek **NSA**（ACL 2025, [arXiv:2502.11089](https://arxiv.org/abs/2502.11089)）、Kimi **MoBA** | 不舍得放弃 Softmax 的精确检索，抓住**真实注意力 95% 接近 0 且低秩**的实证事实 | **MLA**：通道维把 KV 压进低秩潜向量+矩阵吸收省显存；**NSA**：从预训练第一天起原生训“粗压缩 + 细选块 + 局部滑窗”三路硬件对齐稀疏 | 动态路由超参与底层 Triton/CUDA 算子工程门槛极高 | **超长上下文（64K–1M）旗舰模型的绝对主力路线**（无损守住大海捞针能力） |
-| **4. 门控与去噪 Softmax 改良** | Qwen **Gated Attention**（NeurIPS 2025 Best Paper, [arXiv:2505.06708](https://arxiv.org/abs/2505.06708)）、Diff Transformer | 专攻 Softmax 的**低秩线性瓶颈**与**Attention Sink**（不改 $O(T^2)$ 主结构） | 在 `SDPA` 输出后加极轻量的 query-dependent sigmoid 门控（或两组注意力相减消噪），让模型能自主把无用注意力关掉 | 仍是精确注意力，不单独解决超长序列二次方复杂度 | **性价比极高的“白嫖级”架构升级**（已落地 Qwen3-Next，大幅稳训 + 消除 Attention Sink） |
-| **5. 扩散语言模型（Diffusion LLM）** | MDLM、LLaDA、Mercury、Gemini Diffusion | 直接掀翻 **Causal Mask 必须从左到右逐字生成**的桌子 | 去掉因果掩码，改用双向 Full Attention + 离散掩码去噪，一步并行吐出整段多 token | 同算力下似然（BPB）与严密长思维链（CoT）推理精度仍在追赶自回归模型 | 极速并行解码、全局代码编辑与任意位置填空的强力挑战者 |
-
-> [!TIP]
-> **学习路线怎么衔接？**
-> - **今天（Day 3）**：先把最正宗的基准靶子——**Causal Softmax Self-Attention + 最小 Decoder** 从零自主抽象写通，并精读门派 4 的 **NeurIPS 2025 Best Paper（Gated Attention）**（或门派 3 的 **DeepSeek NSA** / MIT 的 **OT 粒子流理论**）；
-> - **W3（第三周）**：你会亲手实现 **GQA + KV Cache**，并从 **线性 Delta 递推 / Toy MoE** 里选一项跑机制对照，把今天这张表里的权衡亲手摸一遍；
-> - **W12（第十二周）**：再回过头把今天埋下的 **Optimal Transport → Flow Matching / DiT** 彻底写通！
+*(附：现代连续 Hopfield 网络视角 [Ramsauer et al., arXiv:2008.02217](https://arxiv.org/abs/2008.02217) 与 Anthropic 两层 Induction Head 电路 [Olsson et al., 2022](https://transformer-circuits.pub/2022/in-context-learning-and-induction-heads/index.html) 同样印证了上述规律——Softmax 的温度 $1/\sqrt{d_k}$ 掌控“精确捞记忆 vs 语义平滑”，而两层 QK/OV 接力实现 `[A][B]…[A]→[B]` 复制的能力正是纯状态压缩架构最难完美替代的王牌！)*
 
 ---
 
-**衔接到第四讲**：视角已经拉高，现在落地回工程现实——怎么画清整台最小 Decoder 的张量形状账，并用三道硬核“测谎仪”证明自己写的模型既没偷看未来，又真的突破了 Day 1 Bigram 的理论下界？下一讲收官。
+**衔接到第四讲**：现在既有扎实的底层手算，也有贯通 OT 与在线优化的顶层视野。最后我们落回代码现实——画清最小 Decoder 的张量形状地图，用三道硬核“测谎仪”把你的第一台 Transformer 彻底验收合格！
