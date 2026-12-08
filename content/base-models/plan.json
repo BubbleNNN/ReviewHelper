@@ -49,9 +49,9 @@
           "isToday": true,
           "note": "合并完成 Day 2 + Day 3 代码，自主设计 MinimalDecoderLM，验 axp/bxq 下界 0.17329。",
           "tasks": [
-            {"id": "w1d2-theory", "kind": "theory", "text": "Causal Self-Attention、残差流与最小 Decoder 闭环", "link": "sec-base-day03", "done": false},
+            {"id": "w1d2-theory", "kind": "theory", "text": "Causal Attention 深层本质（OT/梯度流/竞争架构）与最小 Decoder", "link": "sec-base-day03", "done": false},
             {"id": "w1d2-code", "kind": "code", "text": "day02_data_loss/ 收尾 + day03_minimal_decoder/ 自主抽象", "link": "base-day03-lab", "done": false},
-            {"id": "w1d2-paper", "kind": "paper", "text": "Attention Is All You Need（或 Pre-LN / Induction Heads）", "done": false},
+            {"id": "w1d2-paper", "kind": "paper", "text": "Gated Attention（Qwen, NeurIPS 2025 Best Paper）[备选: OT Transformer / DeepSeek NSA]", "done": false},
             {"id": "w1d2-res", "kind": "research", "text": "PhyScene 收尾 / ProcTHOR 交互定义对照", "done": false}
           ]
         },
