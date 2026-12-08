@@ -1,8 +1,8 @@
 ---
-title: 第三讲 · 接通最小闭环：怎么证明你的 Decoder 真的在学、没偷看答案？
+title: 第四讲 · 接通最小闭环：怎么证明你的 Decoder 真的在学、没偷看答案？
 summary: 走完最小 Decoder 的完整张量形状与参数账，用三道铁证检验模型正确性：零未来泄漏测试、axp/bxq 理论下界腰斩（0.34657 → 0.17329），以及 Overfit One Batch 采样验证。
 tags: Day 3, Evaluation, Debugging, Pretrain
-order: 3
+order: 4
 ---
 
 拼完第一台属于自己的 Transformer Decoder 时，最容易犯的错误就是“跑通了没报错，看 loss 降了就以为万事大吉”。

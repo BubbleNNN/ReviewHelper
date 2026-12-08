@@ -2,7 +2,7 @@
 title: 实践 · Day 3 执行卡：前沿精读 Gated Attention + 合并完成 Day 2 & Day 3 代码
 summary: 上午独立精读 NeurIPS 2025 Best Paper（Qwen Gated Attention，或 OT 理论/DeepSeek NSA 备选），下午收尾 Day 2 数据/损失代码并按“设计蓝图 + 行为契约”自主抽象实现最小 Decoder。
 tags: Day 3, Pretrain, Attention, Lab
-order: 4
+order: 5
 ---
 
 今天是第一周最过瘾的一天：**上午啃一篇 2025 顶会最前沿的 Attention 论文，下午把 Day 1 BPE + Day 2 Batch/Loss/Mask + Day 3 最小 Decoder 彻底连成端到端闭环！**
